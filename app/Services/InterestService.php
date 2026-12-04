@@ -10,10 +10,13 @@ use App\Models\User;
 use App\Notifications\GeneralNotification;
 use App\Support\BiodataOptions;
 use DomainException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class InterestService
 {
     public const DAILY_LIMIT = 10;
+
     public const EXPIRY_DAYS = 7;
 
     public static function dailyLimit(): int
@@ -28,6 +31,23 @@ class InterestService
 
     /** @throws DomainException with a user-facing message */
     public function send(User $user, int $fromBiodataId, int $toBiodataId, ?string $message = null): Interest
+    {
+        $targetOwnerId = Biodata::query()->whereKey($toBiodataId)->value('user_id');
+
+        [$interest, $from, $to] = DB::transaction(function () use ($user, $targetOwnerId, $fromBiodataId, $toBiodataId, $message): array {
+            $owners = array_filter([$user->id, $targetOwnerId]);
+            User::query()->whereKey($owners)->orderBy('id')->lockForUpdate()->get(['id']);
+
+            return $this->persistInterest($user, $fromBiodataId, $toBiodataId, $message);
+        }, attempts: 3);
+
+        $this->notifyRecipient($user, $from, $to);
+
+        return $interest;
+    }
+
+    /** @return array{Interest, Biodata, Biodata} */
+    private function persistInterest(User $user, int $fromBiodataId, int $toBiodataId, ?string $message): array
     {
         $from = Biodata::approved()->where('user_id', $user->id)->find($fromBiodataId);
         if (! $from) {
@@ -78,6 +98,11 @@ class InterestService
             $interest = Interest::create($data + ['from_biodata_id' => $from->id, 'to_biodata_id' => $to->id]);
         }
 
+        return [$interest, $from, $to];
+    }
+
+    private function notifyRecipient(User $user, Biodata $from, Biodata $to): void
+    {
         // The biodata owner is the receiver (parents who made the biodata get it directly).
         $relation = $from->added_by !== 'self' ? BiodataOptions::profileRelation($from->added_by, $from->gender) : '';
         if ($relation !== '') {
@@ -95,14 +120,12 @@ class InterestService
                 route('interests.index', ['tab' => 'received']),
             ));
         }
-
-        return $interest;
     }
 
     /**
      * The sender's approved biodatas that may be paired with $target (opposite gender).
      *
-     * @return \Illuminate\Support\Collection<int,Biodata>
+     * @return Collection<int,Biodata>
      */
     public static function eligibleSenders(User $user, Biodata $target)
     {
@@ -133,7 +156,15 @@ class InterestService
         }
 
         $accept = $action === 'accept';
-        $interest->update(['status' => $accept ? 'accepted' : 'rejected', 'responded_at' => now()]);
+        $now = now();
+        $updated = Interest::whereKey($interest->id)->where('status', 'sent')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>=', $now))
+            ->update(['status' => $accept ? 'accepted' : 'rejected', 'responded_at' => $now]);
+        if (! $updated) {
+            throw new DomainException(__('इस पर पहले ही जवाब दिया जा चुका है।'));
+        }
+
+        $interest->refresh();
         $interest->loadMissing('toBiodata', 'fromBiodata');
         $name = $this->firstName($interest->toBiodata);
         $rel = $interest->relationLabel();
@@ -155,12 +186,11 @@ class InterestService
 
     public function withdraw(User $user, Interest $interest): Interest
     {
-        if ($interest->from_user_id !== $user->id || $interest->status !== 'sent') {
+        if ($interest->from_user_id !== $user->id || ! Interest::whereKey($interest->id)->where('status', 'sent')->update(['status' => 'withdrawn'])) {
             throw new DomainException(__('यह पसंद अब वापस नहीं ली जा सकती।'));
         }
-        $interest->update(['status' => 'withdrawn']);
 
-        return $interest;
+        return $interest->refresh();
     }
 
     public function requestHelp(User $user, Interest $interest): Report

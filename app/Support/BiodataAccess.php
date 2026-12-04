@@ -11,12 +11,11 @@ use App\Models\User;
  */
 class BiodataAccess
 {
-    /** @var array<string,bool> per-request memo */
-    protected static array $memo = [];
+    private const INTEREST_CACHE = 'biodata.accepted_interest';
 
     public static function flush(): void
     {
-        static::$memo = [];
+        request()->attributes->remove(self::INTEREST_CACHE);
     }
 
     public static function isOwner(?User $user, Biodata $b): bool
@@ -40,6 +39,7 @@ class BiodataAccess
         if (! $user) {
             return false;
         }
+
         return static::isPrivileged($user, $b) || $b->status === 'approved';
     }
 
@@ -55,17 +55,28 @@ class BiodataAccess
             return false;
         }
         $key = $user->id.':'.$b->id;
-        return static::$memo[$key] ??= (function () use ($user, $b) {
+        $attributes = request()->attributes;
+        $memo = $attributes->get(self::INTEREST_CACHE, []);
+        if (array_key_exists($key, $memo)) {
+            return $memo[$key];
+        }
+
+        $memo[$key] = (function () use ($user, $b): bool {
             $mine = Biodata::where('user_id', $user->id)->pluck('id');
             if ($mine->isEmpty()) {
                 return false;
             }
+
             return Interest::where('status', 'accepted')
                 ->where(function ($q) use ($mine, $b) {
                     $q->where(fn ($w) => $w->whereIn('from_biodata_id', $mine)->where('to_biodata_id', $b->id))
-                      ->orWhere(fn ($w) => $w->whereIn('to_biodata_id', $mine)->where('from_biodata_id', $b->id));
+                        ->orWhere(fn ($w) => $w->whereIn('to_biodata_id', $mine)->where('from_biodata_id', $b->id));
                 })->exists();
         })();
+
+        $attributes->set(self::INTEREST_CACHE, $memo);
+
+        return $memo[$key];
     }
 
     public static function canSeeContact(?User $user, Biodata $b): bool
@@ -92,6 +103,7 @@ class BiodataAccess
         if (static::canSeeContact($user, $b)) {
             return 'clear';
         }
+
         return match ($b->photo_privacy) {
             'blur_until_accepted' => 'blur',
             'accepted_only' => 'placeholder',

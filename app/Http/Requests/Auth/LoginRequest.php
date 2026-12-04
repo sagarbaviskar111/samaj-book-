@@ -13,7 +13,12 @@ class LoginRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $phone = preg_replace('/\D+/', '', (string) $this->input('phone'));
+        $input = $this->input('phone');
+        if (! is_string($input) && ! is_int($input)) {
+            return;
+        }
+
+        $phone = preg_replace('/\D+/', '', (string) $input);
         if (strlen($phone) === 12 && str_starts_with($phone, '91')) {
             $phone = substr($phone, 2);
         }
