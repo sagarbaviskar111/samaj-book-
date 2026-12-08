@@ -115,7 +115,7 @@ class AuthTest extends TestCase
 
         $this->actingAs($u)->get('/profile')->assertOk();
         $this->actingAs($u)->post('/profile', [
-            'name' => 'New Name', 'state' => 'MP', 'district' => 'Indore', 'city' => 'Indore',
+            'name' => 'New Name', 'state' => 'Madhya Pradesh', 'district' => 'Indore', 'city' => 'Indore',
             'current_password' => 'secret123', 'password' => 'newpass123', 'password_confirmation' => 'newpass123',
             'avatar' => UploadedFile::fake()->image('a.jpg', 200, 200),
         ])->assertRedirect(route('profile.show'));
