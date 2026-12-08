@@ -5,10 +5,12 @@ use App\Http\Controllers\Feed\FeedController;
 use App\Http\Controllers\Feed\LikeController;
 use App\Http\Controllers\Feed\PostController;
 use App\Http\Controllers\Feed\ReportController;
+use App\Http\Controllers\Feed\SamajController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/home', [FeedController::class, 'index'])->name('home');
+    Route::get('/samaj', SamajController::class)->name('samaj');
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
     Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
     Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show')->whereNumber('post');

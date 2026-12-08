@@ -70,8 +70,10 @@
                         <p class="em-help col-span-2">{{ __('जो जानकारी पता हो वही भरिए। बाक़ी खाली छोड़ दीजिए।') }}</p>
                         <div><label class="field-label" for="m-age_min">{{ __('उम्र कम से कम') }}</label><input id="m-age_min" type="number" name="age_min" min="18" max="80" inputmode="numeric" value="{{ $f['age_min'] ?? '' }}" class="input"></div>
                         <div><label class="field-label" for="m-age_max">{{ __('उम्र ज़्यादा से ज़्यादा') }}</label><input id="m-age_max" type="number" name="age_max" min="18" max="80" inputmode="numeric" value="{{ $f['age_max'] ?? '' }}" class="input"></div>
-                        <div><label class="field-label" for="m-height_min">{{ __('कद कम से कम (cm)') }}</label><input id="m-height_min" type="number" name="height_min" min="100" max="230" inputmode="numeric" value="{{ $f['height_min'] ?? '' }}" class="input"></div>
-                        <div><label class="field-label" for="m-height_max">{{ __('कद ज़्यादा से ज़्यादा (cm)') }}</label><input id="m-height_max" type="number" name="height_max" min="100" max="230" inputmode="numeric" value="{{ $f['height_max'] ?? '' }}" class="input"></div>
+                        @foreach(['height_min' => __('कद कम से कम'), 'height_max' => __('कद ज़्यादा से ज़्यादा')] as $hk => $hl)
+                            <div><label class="field-label" for="m-{{ $hk }}">{{ $hl }}</label>
+                                <select id="m-{{ $hk }}" name="{{ $hk }}" class="input"><option value="">{{ __('कोई भी') }}</option>@foreach(\App\Support\BiodataOptions::heights() as $cm => $l)<option value="{{ $cm }}" {{ $sel($hk, $cm) }}>{{ $l }}</option>@endforeach</select></div>
+                        @endforeach
 
                         <div class="col-span-2"><label class="field-label" for="m-income">{{ __('सालाना आमदनी') }}</label>
                             <select id="m-income" name="income_range" class="input"><option value="">{{ __('कोई भी') }}</option>@foreach($opts['income'] as $k => $l)<option value="{{ $k }}" {{ $sel('income_range', $k) }}>{{ $l }}</option>@endforeach</select></div>
@@ -114,6 +116,23 @@
                 <input type="search" name="q" form="filterForm" value="{{ $f['q'] ?? '' }}" class="input !min-h-12 !rounded-full !pl-11" placeholder="{{ __('नाम या गाँव लिखें') }}" aria-label="{{ __('नाम या गाँव लिखें') }}">
             </div>
             <button type="submit" form="filterForm" class="btn-primary !min-h-12 !px-6">{{ __('खोजें') }}</button>
+        </div>
+
+        {{-- one-tap filters: tap to apply, tap again to remove --}}
+        @php
+            $quick = [['new_days', 7, __('नए')], ['verified', 1, __('जाँचे हुए')], ['with_photo', 1, __('फ़ोटो वाले')]];
+            if (auth()->user()->district) {
+                array_splice($quick, 1, 0, [['district', auth()->user()->district, __('मेरा ज़िला')]]);
+            }
+        @endphp
+        <div class="mt-3 flex flex-wrap gap-2">
+            @foreach($quick as [$key, $value, $label])
+                @php
+                    $on = (string) ($f[$key] ?? '') === (string) $value;
+                    $query = array_merge(request()->except([$key, 'page']), ['for' => $for, 'nd' => 1], $on ? [] : [$key => $value]);
+                @endphp
+                <a href="{{ route('biodata.index', $query) }}" class="em-pill" aria-current="{{ $on ? 'true' : 'false' }}">{{ $label }}</a>
+            @endforeach
         </div>
 
         {{-- 4 quick filters: each opens one simple picker --}}

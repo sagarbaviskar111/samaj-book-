@@ -28,6 +28,7 @@ class MemberResource extends JsonResource
             'district' => $this->district,
             'city' => $this->city,
             'area' => $this->area,
+            'avatar_url' => $this->avatar ? asset('storage/'.$this->avatar) : null,
             'biodata_access' => $this->isActive() ? AccessLevel::for($this->resource) : AccessLevel::LITE,
         ];
     }

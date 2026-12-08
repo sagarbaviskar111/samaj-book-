@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Biodata;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Biodata\BiodataRequest;
 use App\Models\Biodata;
+use App\Services\BiodataService;
 use App\Support\AccessLevel;
 use App\Support\BiodataAccess;
+use App\Support\KundliAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class BiodataController extends Controller
 {
@@ -35,10 +36,12 @@ class BiodataController extends Controller
     {
         abort_if($request->user()->biodatas()->count() >= self::MAX_PER_USER, 403);
 
-        $biodata = new Biodata($request->biodataData());
-        $biodata->user_id = $request->user()->id;
-        $biodata->status = $request->isDraft() ? 'draft' : 'pending';
-        $biodata->save();
+        $request->validate(['photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']]);
+
+        $biodata = app(BiodataService::class)->create($request->user(), $request->biodataData(), $request->isDraft());
+        if ($request->hasFile('photo')) {
+            app(BiodataService::class)->addPhotos($biodata, [$request->file('photo')]);
+        }
 
         return redirect()->route('biodata.edit', [$biodata, 'step' => 'photos'])
             ->with('status', $request->isDraft() ? __('ड्राफ़्ट सेव हो गया। अब फ़ोटो जोड़िए।') : __('बायोडाटा मंज़ूरी के लिए भेज दिया गया। इसे पूरा करने के लिए फ़ोटो जोड़िए।'));
@@ -66,8 +69,8 @@ class BiodataController extends Controller
             'canContact' => BiodataAccess::canSeeContact($user, $biodata),
             'canIncome' => BiodataAccess::canSeeIncome($user, $biodata),
             'canPdf' => BiodataAccess::canDownloadPdf($user, $biodata),
-            'canKundli' => \App\Support\KundliAccess::canSeeProfileValues($user, $biodata),
-            'kundliInterest' => BiodataAccess::isOwner($user, $biodata) ? null : \App\Support\KundliAccess::interestFor($user, $biodata),
+            'canKundli' => KundliAccess::canSeeProfileValues($user, $biodata),
+            'kundliInterest' => BiodataAccess::isOwner($user, $biodata) ? null : KundliAccess::interestFor($user, $biodata),
             'photoMode' => BiodataAccess::photoMode($user, $biodata),
         ]);
     }
@@ -87,20 +90,7 @@ class BiodataController extends Controller
     {
         abort_unless(BiodataAccess::canManage($request->user(), $biodata), 403);
 
-        $biodata->fill($request->biodataData());
-        $sensitive = $biodata->isDirty(['name', 'dob', 'gender']);
-
-        if ($request->isDraft()) {
-            if (in_array($biodata->status, ['draft'], true)) {
-                $biodata->status = 'draft';
-            }
-        } elseif (in_array($biodata->status, ['draft', 'rejected'], true)) {
-            $biodata->status = 'pending';
-        } elseif ($biodata->status === 'approved' && $sensitive) {
-            $biodata->status = 'pending';
-            $biodata->verified = false;
-        }
-        $biodata->save();
+        app(BiodataService::class)->update($biodata, $request->biodataData(), $request->isDraft());
 
         return redirect()->route('biodata.mine')->with('status', $biodata->status === 'pending'
             ? __('सेव हो गया। आपका बायोडाटा एडमिन की मंज़ूरी का इंतज़ार कर रहा है।')
@@ -113,16 +103,9 @@ class BiodataController extends Controller
         abort_unless(BiodataAccess::canManage($request->user(), $biodata), 403);
         $action = $request->validate(['action' => ['required', 'in:pause,resume,married']])['action'];
 
-        if ($action === 'pause' && $biodata->status === 'approved') {
-            $biodata->status = 'paused';
-        } elseif ($action === 'resume' && $biodata->status === 'paused') {
-            $biodata->status = 'approved';
-        } elseif ($action === 'married' && in_array($biodata->status, ['approved', 'paused', 'pending'], true)) {
-            $biodata->status = 'married';
-        } else {
+        if (! app(BiodataService::class)->changeStatus($biodata, $action)) {
             return back()->with('status', __('इस बायोडाटा पर यह काम अभी नहीं हो सकता।'));
         }
-        $biodata->save();
 
         return back()->with('status', __('बायोडाटा की स्थिति बदल गई।'));
     }
@@ -131,8 +114,7 @@ class BiodataController extends Controller
     {
         abort_unless(BiodataAccess::canManage($request->user(), $biodata), 403);
 
-        Storage::disk('public')->deleteDirectory("biodata/{$biodata->id}");
-        $biodata->delete();
+        app(BiodataService::class)->delete($biodata);
 
         return redirect()->route('biodata.mine')->with('status', __('बायोडाटा हटा दिया गया।'));
     }

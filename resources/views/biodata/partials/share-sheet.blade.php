@@ -28,7 +28,7 @@
 
             <div class="rounded-2xl bg-white p-3 ring-1 ring-ink-100">
                 <label class="flex min-h-11 items-center gap-3 text-sm text-ink-800">
-                    <input id="shareContact" type="checkbox" checked class="h-5 w-5 rounded border-ink-300">
+                    <input id="shareContact" type="checkbox" class="h-5 w-5 rounded border-ink-300">
                     <span>{{ __('PDF में फ़ोन नंबर दिखाएँ') }}</span>
                 </label>
                 <a id="sharePdf" href="#" class="btn-primary mt-2 w-full !min-h-11">&#128196; {{ __('PDF डाउनलोड करें') }}</a>

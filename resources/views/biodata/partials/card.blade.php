@@ -58,7 +58,7 @@
     <div class="flex flex-1 flex-col justify-between gap-3 p-3.5">
         <ul class="grid grid-cols-1 gap-2 text-base text-ink-800">
             @if($b->height_cm)
-                <li class="flex items-start gap-2"><span aria-hidden="true" class="w-5 shrink-0 text-center">&#128207;</span><span><span class="text-ink-700">{{ __('कद:') }}</span> {{ $b->height_cm }} cm</span></li>
+                <li class="flex items-start gap-2"><span aria-hidden="true" class="w-5 shrink-0 text-center">&#128207;</span><span><span class="text-ink-700">{{ __('कद:') }}</span> {{ \App\Support\BiodataOptions::heights()[$b->height_cm] ?? $b->height_cm.' cm' }}</span></li>
             @endif
             @if($b->education)
                 <li class="flex items-start gap-2"><span aria-hidden="true" class="w-5 shrink-0 text-center">&#127891;</span><span><span class="text-ink-700">{{ __('पढ़ाई:') }}</span> {{ $b->education }}</span></li>

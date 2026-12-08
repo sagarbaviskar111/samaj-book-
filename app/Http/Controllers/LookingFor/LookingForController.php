@@ -22,7 +22,7 @@ class LookingForController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $profile = $this->mine($request) ?? new LookingForProfile();
+        $profile = $this->mine($request) ?? new LookingForProfile;
         $profile->fill($this->data($request));
         $profile->user_id = $request->user()->id;
         $profile->save();
@@ -59,12 +59,13 @@ class LookingForController extends Controller
 
     private function mine(Request $request): ?LookingForProfile
     {
-        return LookingForProfile::where("user_id", $request->user()->id)->first();
+        return LookingForProfile::where('user_id', $request->user()->id)->first();
     }
 
-    private function data(Request $request): array
+    /** @return array<string, array<int, mixed>> */
+    public static function rules(): array
     {
-        $d = $request->validate([
+        return [
             'for_whom' => ['required', Rule::in(array_keys(LookingForProfile::FOR_WHOM))],
             'looking_for' => ['required', Rule::in(['bride', 'groom'])],
             'age_min' => ['nullable', 'integer', 'min:18', 'max:80'],
@@ -72,7 +73,12 @@ class LookingForController extends Controller
             'education_level' => ['nullable', Rule::in(array_keys(BiodataOptions::educationLevels()))],
             'district' => ['nullable', Rule::in(array_keys(BiodataOptions::districts()))],
             'note' => ['nullable', 'string', 'max:500'],
-        ]);
+        ];
+    }
+
+    private function data(Request $request): array
+    {
+        $d = $request->validate(self::rules());
 
         return array_map(fn ($v) => $v === '' ? null : $v, $d);
     }

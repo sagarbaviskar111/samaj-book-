@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Models\Interest;
+use App\Services\AccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
 {
@@ -55,21 +55,12 @@ class ProfileController extends Controller
     public function update(UpdateProfileRequest $request)
     {
         $user = $request->user();
-        $data = $request->safe()->only(['name', 'email', 'gotra', 'state', 'district', 'city', 'area']);
-
-        if ($request->hasFile('avatar')) {
-            $path = $request->file('avatar')->store('avatars', 'public');
-            if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
-            }
-            $data['avatar'] = $path;
-        }
-
-        if ($request->filled('password')) {
-            $data['password'] = $request->input('password');
-        }
-
-        $user->fill($data)->save();
+        app(AccountService::class)->update(
+            $user,
+            $request->safe()->only(AccountService::FIELDS),
+            $request->file('avatar'),
+            $request->input('password'),
+        );
 
         return redirect()->route('profile.show')->with('status', __('auth.profile_updated'));
     }
@@ -85,19 +76,10 @@ class ProfileController extends Controller
         }
         abort_if($user->isAdmin(), 403); // admins are removed from the admin panel
 
-        foreach ($user->biodatas()->with('photos')->get() as $b) {
-            foreach ($b->photos as $p) {
-                Storage::disk('public')->delete($p->path);
-            }
-        }
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
-        }
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        $user->delete(); // cascades to biodata, interests, posts, likes, comments...
+        app(AccountService::class)->delete($user);
 
         return redirect('/')->with('status', __('आपका अकाउंट और डेटा हटा दिया गया है।'));
     }

@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Like;
 use App\Models\NewsItem;
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Facades\Cache;
 
 class FeedController extends Controller
 {
@@ -34,18 +37,17 @@ class FeedController extends Controller
 
     public static function decorate($posts, $viewer): void
     {
-        $ids = collect($posts)->pluck('id');
+        $ids = collect($posts instanceof AbstractPaginator ? $posts->items() : $posts)->pluck('id');
         $liked = Like::where('user_id', $viewer->id)->whereIn('post_id', $ids)->pluck('post_id')->all();
         foreach ($posts as $p) {
             $p->liked_by_me = in_array($p->id, $liked, true);
         }
     }
 
-    public function index(Request $request)
+    /** Ordered feed for a tab ("for-you" or "following"), shared by the website and the API. */
+    public static function feedQuery($user, string $tab)
     {
-        $user = $request->user();
-        $tab = $request->query('tab') === 'following' ? 'following' : 'for-you';
-        $followingSub = "select following_id from follows where follower_id = ".(int) $user->id;
+        $followingSub = 'select following_id from follows where follower_id = '.(int) $user->id;
 
         $q = self::visibleTo($user)
             ->with(['user:id,name,city,avatar', 'comments' => fn ($q) => $q->with('user:id,name,avatar')->limit(3)]);
@@ -56,6 +58,17 @@ class FeedController extends Controller
             // Instagram-style: posts of people I follow from the last 7 days come first, then everything else by time.
             $q->orderByRaw("case when posts.user_id in ($followingSub) and posts.created_at >= ? then 0 else 1 end", [now()->subDays(7)->toDateTimeString()]);
         }
+
+        return $q;
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $tab = $request->query('tab') === 'following' ? 'following' : 'for-you';
+        $followingSub = 'select following_id from follows where follower_id = '.(int) $user->id;
+
+        $q = self::feedQuery($user, $tab);
         $posts = $q->latest('id')->paginate(10)->withQueryString();
         self::decorate($posts, $user);
 
@@ -73,14 +86,14 @@ class FeedController extends Controller
             : collect();
 
         // Events are never queried for members awaiting approval.
-        $upcoming = $user->isPending() ? [] : \Illuminate\Support\Facades\Cache::remember('feed.upcoming-events', 600, function () {
+        $upcoming = $user->isPending() ? [] : Cache::remember('feed.upcoming-events', 600, function () {
             return NewsItem::published()->where('type', 'event')->where('event_at', '>=', now())
                 ->orderBy('event_at')->limit(4)->get(['id', 'title', 'event_at'])
                 ->map(fn ($e) => ['id' => $e->id, 'title' => $e->title, 'at' => $e->event_at?->timestamp])->all();
         });
 
         // Members worth following: most-followed active members I don't follow yet (same city first).
-        $suggestions = $user->isPending() ? collect() : \App\Models\User::query()
+        $suggestions = $user->isPending() ? collect() : User::query()
             ->where('role', 'user')->where('status', 'active')->where('id', '!=', $user->id)
             ->whereRaw("id not in ($followingSub)")
             ->withCount('followers')

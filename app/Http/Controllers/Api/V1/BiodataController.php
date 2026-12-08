@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Biodata\PhotoController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Search\BiodataSearchController;
 use App\Http\Resources\Api\V1\BiodataResource;
 use App\Models\Biodata;
 use App\Models\BiodataPhoto;
 use App\Models\User;
+use App\Services\MatchScore;
 use App\Support\AccessLevel;
 use App\Support\BiodataAccess;
 use Illuminate\Http\Request;
@@ -19,15 +21,14 @@ class BiodataController extends Controller
 {
     private const PER_PAGE = 12;
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, BiodataSearchController $search): AnonymousResourceCollection
     {
         $filters = $request->validate([
             'for' => ['sometimes', 'in:bride,groom'],
-            'q' => ['nullable', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
-            'age_min' => ['nullable', 'integer', 'between:18,80'],
-            'age_max' => ['nullable', 'integer', 'between:18,80'],
             'verified' => ['sometimes', 'boolean'],
+            'with_photo' => ['sometimes', 'boolean'],
+            'sort' => ['sometimes', 'in:newest,age,match'],
         ]);
 
         $user = $request->user();
@@ -48,28 +49,26 @@ class BiodataController extends Controller
         $for = $filters['for'] ?? ($ownGender === 'female' ? 'groom' : 'bride');
         $query = $approved->where('gender', $for === 'groom' ? 'male' : 'female')->with('primaryPhoto');
 
-        if (isset($filters['q'])) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['q']).'%';
-            $query->where(function ($query) use ($pattern): void {
-                $query->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("occupation LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("area LIKE ? ESCAPE '!'", [$pattern]);
+        $search->applyFilters($query, $search->filters($request), $user);
+
+        $viewer = Biodata::approved()->where('user_id', $user->id)
+            ->where('gender', $for === 'groom' ? 'female' : 'male')->latest('id')->first();
+        $score = fn (Biodata $biodata) => $biodata->match_score = $viewer ? MatchScore::between($viewer, $biodata) : null;
+        $sort = $filters['sort'] ?? 'newest';
+
+        if ($sort === 'match' && $viewer) {
+            $sorted = $query->latest('id')->limit(300)->get()->each($score)->sortByDesc('match_score')->values();
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $results = new LengthAwarePaginator($sorted->forPage($page, self::PER_PAGE)->values(), $sorted->count(), self::PER_PAGE, $page, ['path' => $request->url()]);
+        } else {
+            $query->when($sort === 'age', fn ($q) => $q->orderByDesc('dob'), fn ($q) => $q->orderByDesc('id'));
+            $results = $query->paginate(self::PER_PAGE);
+            $results->getCollection()->each(function (Biodata $biodata) use ($score): void {
+                $score($biodata);
             });
         }
-        if (isset($filters['district'])) {
-            $query->where('district', $filters['district']);
-        }
-        if (isset($filters['age_min'])) {
-            $query->where('dob', '<=', today()->subYears((int) $filters['age_min'])->toDateString());
-        }
-        if (isset($filters['age_max'])) {
-            $query->where('dob', '>', today()->subYears((int) $filters['age_max'] + 1)->toDateString());
-        }
-        if ($request->boolean('verified')) {
-            $query->where('verified', true);
-        }
 
-        return BiodataResource::collection($query->latest('id')->paginate(self::PER_PAGE)->appends($filters))
+        return BiodataResource::collection($results->appends($request->except('page')))
             ->additional(['access' => $access, 'for' => $for]);
     }
 
@@ -81,6 +80,13 @@ class BiodataController extends Controller
     public function show(Request $request, Biodata $biodata): BiodataResource
     {
         $this->authorizeViewing($request->user(), $biodata);
+
+        $user = $request->user();
+        if (! BiodataAccess::isOwner($user, $biodata)) {
+            Biodata::whereKey($biodata->id)->increment('views');
+            $viewer = $user->biodatas()->approved()->where('gender', '!=', $biodata->gender)->latest('id')->first();
+            $biodata->match_score = $viewer ? MatchScore::between($viewer, $biodata) : null;
+        }
 
         return new BiodataResource($biodata->load(['primaryPhoto', 'photos']));
     }

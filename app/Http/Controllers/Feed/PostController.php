@@ -65,7 +65,7 @@ class PostController extends Controller
     }
 
     /** Re-encode through GD: strips EXIF, applies orientation, caps at 1600px. */
-    private function storeImage($file): ?string
+    public function storeImage($file): ?string
     {
         $data = @file_get_contents($file->getRealPath());
         $img = $data ? @imagecreatefromstring($data) : false;

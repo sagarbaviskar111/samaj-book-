@@ -80,4 +80,5 @@
         </div>
     </div>
 </form>
+@include('partials.district-by-state')
 @endsection

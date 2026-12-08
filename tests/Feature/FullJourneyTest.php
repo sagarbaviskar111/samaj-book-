@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Biodata;
 use App\Models\Interest;
 use App\Models\User;
+use App\Support\BiodataAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ class FullJourneyTest extends TestCase
             'name' => $name, 'phone' => $phone,
             'password' => 'secret1234', 'password_confirmation' => 'secret1234',
             'state' => 'Maharashtra', 'district' => 'Nagpur', 'city' => 'Nagpur', 'area' => 'Sitabuldi',
-            'consent' => '1',
+            'ref1_name' => 'Ref One', 'ref1_phone' => '9000000001', 'ref2_name' => 'Ref Two', 'ref2_phone' => '9000000002', 'consent' => '1',
         ])->assertRedirect(route('home'));
 
         $this->post('/logout');
@@ -93,7 +94,7 @@ class FullJourneyTest extends TestCase
         $this->assertSame('accepted', $interest->fresh()->status);
         $this->assertTrue($groom->unreadNotifications()->where('data->type', 'interest_accepted')->exists());
 
-        \App\Support\BiodataAccess::flush();
+        BiodataAccess::flush();
         $this->actingAs($groom)->get(route('biodata.show', $bb))->assertOk()->assertSee('9100000002');
     }
 }

@@ -137,7 +137,7 @@ class PendingMemberTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Ramesh', 'phone' => '9811122233', 'password' => 'password1', 'password_confirmation' => 'password1',
-            'state' => 'Rajasthan', 'district' => 'Jaipur', 'city' => 'Jaipur', 'consent' => '1',
+            'state' => 'Rajasthan', 'district' => 'Jaipur', 'city' => 'Jaipur', 'ref1_name' => 'Ref One', 'ref1_phone' => '9000000001', 'ref2_name' => 'Ref Two', 'ref2_phone' => '9000000002', 'consent' => '1',
         ])->assertRedirect(route('home'));
 
         auth()->logout();

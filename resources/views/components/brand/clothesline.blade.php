@@ -37,4 +37,5 @@
             </div>
         @endforeach
     </div>
+    <p class="mt-2 text-center text-xs text-gold-100/80">{{ __('ये नमूना कार्ड हैं, असली सदस्य नहीं।') }}</p>
 </div>

@@ -121,13 +121,15 @@ class BiodataOptions
     public static function states(): array
     {
         $s = ['Maharashtra', 'Madhya Pradesh', 'Gujarat', 'Rajasthan', 'Uttar Pradesh', 'Chhattisgarh', 'Karnataka', 'Telangana', 'Delhi', 'Goa'];
+
         return array_combine($s, array_map(fn ($x) => __($x), $s));
     }
 
-    /** Maharashtra districts (starter list; extend as needed). */
+    /** Districts of every supported state. */
     public static function districts(): array
     {
-        $d = ['Ahmednagar', 'Akola', 'Amravati', 'Aurangabad', 'Beed', 'Bhandara', 'Buldhana', 'Chandrapur', 'Dhule', 'Gadchiroli', 'Gondia', 'Hingoli', 'Jalgaon', 'Jalna', 'Kolhapur', 'Latur', 'Mumbai', 'Nagpur', 'Nanded', 'Nandurbar', 'Nashik', 'Osmanabad', 'Palghar', 'Parbhani', 'Pune', 'Raigad', 'Ratnagiri', 'Sangli', 'Satara', 'Sindhudurg', 'Solapur', 'Thane', 'Wardha', 'Washim', 'Yavatmal'];
+        $d = Districts::all();
+
         return array_combine($d, $d);
     }
 
@@ -151,6 +153,7 @@ class BiodataOptions
             $in = (int) round($cm / 2.54);
             $out[$cm] = intdiv($in, 12)."'".($in % 12).'" ('.$cm.' cm)';
         }
+
         return $out;
     }
 

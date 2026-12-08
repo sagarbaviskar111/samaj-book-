@@ -1,17 +1,42 @@
-{{-- Home quick actions for approved members: big, labelled tiles (like Facebook/Instagram shortcuts). --}}
+{{-- Home "what needs you now": waiting requests, biodata status, new profiles nearby, next event. --}}
 @php
     $qa = auth()->user();
-    $has = fn ($r) => \Illuminate\Support\Facades\Route::has($r);
-    $qaWaiting = \Illuminate\Support\Facades\Cache::remember('mb.reqwait.'.$qa->id, 60, fn () => \App\Models\Interest::where('to_user_id', $qa->id)->where('status', 'sent')->count());
-    $qaHasBiodata = $qa->biodatas()->exists();
-    $tiles = [
-        ['biodata.index', __('रिश्ता खोजें'), 'bg-kumkum-100 text-kumkum-700', 'M21 21l-5.2-5.2m0 0A7.5 7.5 0 1 0 5.2 5.2a7.5 7.5 0 0 0 10.6 10.6Z', 0],
-        ['interests.index', __('मेरे रिश्ते'), 'bg-rose-100 text-rose-700', 'M21 8.25c0-2.49-2.02-4.5-4.5-4.5-1.74 0-3.25.99-4 2.44-.75-1.45-2.26-2.44-4-2.44A4.5 4.5 0 0 0 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z', $qaWaiting],
-        ['biodata.mine', __('मेरा बायोडाटा'), 'bg-gold-100 text-gold-600', 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.12a7.5 7.5 0 0 1 15 0', 0],
-        ['events.index', __('कार्यक्रम'), 'bg-emerald-100 text-emerald-800', 'M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z', 0],
+    $waiting = \App\Models\Interest::where('to_user_id', $qa->id)->where('status', 'sent')
+        ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()));
+    $waitingCount = (clone $waiting)->count();
+    $expiresFirst = (clone $waiting)->whereNotNull('expires_at')->orderBy('expires_at')->value('expires_at');
+    $mine = $qa->biodatas()->latest('id')->first();
+    $newNearby = 0;
+    if ($mine && $qa->district && ! \App\Support\AccessLevel::isLite($qa)) {
+        $newNearby = \App\Models\Biodata::approved()->where('user_id', '!=', $qa->id)->where('district', $qa->district)
+            ->where('gender', $mine->gender === 'male' ? 'female' : 'male')->where('created_at', '>=', now()->subDays(7))->count();
+    }
+    $nextEvent = \App\Models\Event::published()->forAudience($qa)->upcoming()->orderBy('starts_at')->first();
+    $statusText = [
+        'draft' => __('ड्राफ़्ट है, पूरा करके भेजिए'),
+        'pending' => __('एडमिन की जाँच बाकी है'),
+        'approved' => __('मंज़ूर है, सब देख सकते हैं'),
+        'rejected' => __('नामंज़ूर हुआ, सुधार कर दोबारा भेजिए'),
+        'paused' => __('रुका हुआ है'),
+        'married' => __('रिश्ता हो गया'),
     ];
+
+    $rows = [];
+    if ($waitingCount) {
+        $rows[] = [route('interests.index', ['tab' => 'received']), __(':n अनुरोध आपके जवाब का इंतज़ार कर रहे हैं', ['n' => $waitingCount]),
+            $expiresFirst ? __('पहला :date को बंद होगा', ['date' => \Illuminate\Support\Carbon::parse($expiresFirst)->translatedFormat('d M')]) : '', __('जवाब दें')];
+    }
+    if ($mine) {
+        $rows[] = [route('biodata.mine'), __('मेरा बायोडाटा'), $statusText[$mine->status] ?? $mine->status, __('देखें')];
+    }
+    if ($newNearby) {
+        $rows[] = [route('biodata.index', ['district' => $qa->district, 'new_days' => 7, 'nd' => 1]), __('आपके ज़िले में :n नए रिश्ते', ['n' => $newNearby]), __('पिछले 7 दिन में'), __('देखें')];
+    }
+    if ($nextEvent) {
+        $rows[] = [route('events.show', $nextEvent), $nextEvent->title, $nextEvent->startsHuman(), __('देखें')];
+    }
 @endphp
-@if(! $qaHasBiodata && $has('biodata.create'))
+@if(! $mine)
     <a href="{{ route('biodata.create') }}" class="relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-r from-gold-400 to-gold-300 p-4 text-ink-950 shadow-lg ring-2 ring-gold-500/40 transition active:scale-[.98]">
         <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/80 text-kumkum-700"><svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></span>
         <span class="min-w-0 flex-1">
@@ -20,4 +45,18 @@
         </span>
         <span class="shrink-0 rounded-full bg-kumkum-700 px-4 py-2 text-base font-bold text-white">{{ __('शुरू करें') }}</span>
     </a>
+@endif
+@if($rows)
+    <section class="card divide-y divide-ink-100" aria-label="{{ __('आपके लिए अभी') }}">
+        <h2 class="px-4 py-3 font-display text-lg font-bold text-ink-900">{{ __('आपके लिए अभी') }}</h2>
+        @foreach($rows as [$url, $title, $detail, $action])
+            <a href="{{ $url }}" class="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-ink-50">
+                <span class="min-w-0 flex-1">
+                    <span class="block text-base font-bold leading-snug text-ink-900">{{ $title }}</span>
+                    @if($detail)<span class="block text-sm text-ink-700">{{ $detail }}</span>@endif
+                </span>
+                <span class="shrink-0 rounded-full bg-kumkum-700 px-3.5 py-1.5 text-sm font-bold text-white">{{ $action }}</span>
+            </a>
+        @endforeach
+    </section>
 @endif

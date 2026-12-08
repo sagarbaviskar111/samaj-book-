@@ -15,6 +15,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class BiodataSearchController extends Controller
 {
     private const PER_PAGE = 12;
+
     private const MATCH_SORT_CAP = 300;
 
     public function index(Request $request)
@@ -149,7 +150,7 @@ class BiodataSearchController extends Controller
         return $map;
     }
 
-    private function filters(Request $r): array
+    public function filters(Request $r): array
     {
         $r->validate([
             'age_min' => 'nullable|integer|min:18|max:80', 'age_max' => 'nullable|integer|min:18|max:80',
@@ -174,7 +175,7 @@ class BiodataSearchController extends Controller
         ];
     }
 
-    private function applyFilters($q, array $f, $user): void
+    public function applyFilters($q, array $f, $user): void
     {
         $like = fn (string $v) => '%'.addcslashes($v, '%_\\').'%';
 

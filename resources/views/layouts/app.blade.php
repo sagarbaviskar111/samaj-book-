@@ -19,7 +19,7 @@
         ['route' => 'interests.index', 'label' => 'मेरे रिश्ते',     'match' => 'interests.*', 'badge' => $reqWaiting],
         ['route' => 'shortlist.index', 'label' => 'पसंद की सूची',   'match' => 'shortlist.*'],
         ['route' => 'biodata.mine',    'label' => 'मेरा बायोडाटा',   'match' => 'biodata.mine'],
-        ['route' => 'events.index',    'label' => 'कार्यक्रम',       'match' => 'events.*'],
+        ['route' => 'samaj',           'label' => 'समाज',          'match' => 'samaj'],
     ];
     if ($pending) { $links = [$links[0]]; }
     $menuLink = 'flex items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold text-ink-800 transition hover:bg-sandal/60';

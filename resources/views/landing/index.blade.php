@@ -46,7 +46,7 @@
     </div>
 
     {{-- toran across the hero --}}
-    <div class="relative z-[2]" aria-hidden="true"><x-brand.toran :units="14" class="h-12 sm:h-[4.5rem]" /></div>
+    <div class="relative z-[2] opacity-80" aria-hidden="true"><x-brand.toran :units="14" class="h-8 sm:h-11" /></div>
 
     {{-- decorative drifting bubbles + marigold petals (CSS only) --}}
     <div class="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden="true">

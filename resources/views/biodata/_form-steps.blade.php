@@ -11,7 +11,7 @@
     $selfOnly = ['gender' => old('gender', $biodata->gender)];
 @endphp
 
-<form method="POST" action="{{ $action }}" id="bio-form" class="mx-auto max-w-3xl space-y-4" novalidate>
+<form method="POST" action="{{ $action }}" id="bio-form" class="mx-auto max-w-3xl space-y-4" enctype="multipart/form-data" novalidate>
     @csrf
     @if($method !== 'POST') @method($method) @endif
 
@@ -45,6 +45,13 @@
             @include('biodata.partials.field', ['name' => 'added_by', 'label' => 'यह बायोडाटा किसने बनाया?', 'type' => 'select', 'options' => O::addedBy(), 'required' => true, 'seg' => true, 'hint' => 'अपना बायोडाटा खुद बना रहे हैं तो "खुद" चुनिए।'])
             @include('biodata.partials.field', ['name' => 'gender', 'label' => 'लड़का या लड़की?', 'type' => 'select', 'options' => O::genders(), 'required' => true, 'seg' => true])
             @include('biodata.partials.field', ['name' => 'name', 'label' => 'पूरा नाम', 'required' => true, 'span2' => true])
+            @unless($biodata->exists)
+                <div class="sm:col-span-2">
+                    <label class="field-label" for="f-photo">{{ __('फ़ोटो (बाद में भी जोड़ सकते हैं)') }}</label>
+                    <input id="f-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="input">
+                    @error('photo')<p class="field-error">{{ $message }}</p>@enderror
+                </div>
+            @endunless
             @include('biodata.partials.field', ['name' => 'dob', 'label' => 'जन्म तारीख़', 'type' => 'date', 'required' => true, 'hint' => 'लड़की की उम्र कम से कम 18 और लड़के की कम से कम 21 साल होनी चाहिए।'])
             @include('biodata.partials.field', ['name' => 'marital_status', 'label' => 'वैवाहिक स्थिति', 'type' => 'select', 'options' => O::maritalStatuses(), 'required' => true, 'seg' => true])
             @include('biodata.partials.field', ['name' => 'height_cm', 'label' => 'कद (ऊँचाई)', 'type' => 'select', 'options' => O::heights()])
@@ -126,8 +133,8 @@
             @include('biodata.partials.field', ['name' => 'upjati', 'label' => 'उपजाति'])
             @include('biodata.partials.field', ['name' => 'village', 'label' => 'गाँव'])
             @include('biodata.partials.field', ['name' => 'tehsil', 'label' => 'तहसील'])
-            @include('biodata.partials.field', ['name' => 'district', 'label' => 'ज़िला (District)', 'list' => O::districts(), 'hint' => 'लिखना शुरू कीजिए, नाम सुझाव में आ जाएगा।'])
-            @include('biodata.partials.field', ['name' => 'state', 'label' => 'राज्य (State)', 'list' => O::states()])
+            @include('biodata.partials.field', ['name' => 'district', 'label' => 'ज़िला (District)', 'type' => 'select', 'options' => O::districtLabels() + array_filter([(string) old('district', $biodata->district) => (string) old('district', $biodata->district)])])
+            @include('biodata.partials.field', ['name' => 'state', 'label' => 'राज्य (State)', 'type' => 'select', 'options' => O::states() + array_filter([(string) old('state', $biodata->state) => (string) old('state', $biodata->state)])])
             @include('biodata.partials.field', ['name' => 'current_city', 'label' => 'अभी किस शहर में रहते हैं?'])
             @include('biodata.partials.field', ['name' => 'area', 'label' => 'इलाक़ा / मोहल्ला'])
         </div>
@@ -150,11 +157,6 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 @include('biodata.partials.field', ['name' => 'contact_phone', 'label' => 'मोबाइल / WhatsApp नंबर', 'type' => 'tel', 'required' => true, 'hint' => 'यह नंबर सिर्फ़ रिश्ता मंज़ूर होने के बाद सामने वाले को दिखेगा।'])
                 @include('biodata.partials.field', ['name' => 'photo_privacy', 'label' => 'आपकी फ़ोटो कौन देख सके?', 'type' => 'select', 'options' => O::photoPrivacies(), 'required' => true, 'seg' => true])
-                <label class="flex items-start gap-3 text-base text-ink-900 sm:col-span-2">
-                    <input type="hidden" name="requests_to_parent" value="0">
-                    <input type="checkbox" name="requests_to_parent" value="1" class="mt-0.5 h-6 w-6 shrink-0 rounded border-ink-300 text-ink-600" @checked(old('requests_to_parent', $biodata->requests_to_parent))>
-                    <span>{{ __('सारी पसंद (रिश्ते के अनुरोध) माता-पिता / परिवार के खाते में भेजिए, मेरे खाते में नहीं') }}</span>
-                </label>
             </div>
         </div>
     </section>
@@ -254,9 +256,31 @@
         else if (el.validity.rangeUnderflow || el.validity.rangeOverflow) el.setCustomValidity(@json(__('कृपया सही संख्या डालिए।')));
     }, true);
     ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, function (e) { if (e.target.setCustomValidity) e.target.setCustomValidity(''); }, true); });
+    // Keep what was typed (this tab only) so a reload or photo upload does not lose it.
+    var key = 'bio-draft-' + @json(auth()->id().'-'.($biodata->id ?? 'new'));
+    var fields = [].filter.call(form.elements, function (el) { return el.name && el.name.charAt(0) !== '_' && el.type !== 'file' && el.type !== 'hidden' && el.type !== 'submit' && el.type !== 'button'; });
+    if (@json($errors->isEmpty() && ! session('status'))) {
+        try {
+            var saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+            if (saved) fields.forEach(function (el) {
+                if (!(el.name in saved)) return;
+                if (el.type === 'checkbox') el.checked = saved[el.name]; else el.value = saved[el.name];
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+        } catch (e) {}
+    }
+    function remember() {
+        var data = {};
+        fields.forEach(function (el) { data[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+        try { sessionStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+    }
+    form.addEventListener('input', remember);
+    form.addEventListener('change', remember);
+    form.addEventListener('submit', function (e) { if (!e.defaultPrevented) { try { sessionStorage.removeItem(key); } catch (x) {} } });
     // jump to the first step that has a server-side error
     var first = 0;
     for (var k = 0; k < total; k++) { if (secs[k].querySelector('.field-error')) { first = k; break; } }
     show(first);
 })();
 </script>
+@include('partials.district-by-state')

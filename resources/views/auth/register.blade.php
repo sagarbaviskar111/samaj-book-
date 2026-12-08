@@ -17,6 +17,12 @@
     </div>
 </div>
 
+<ol class="mb-5 list-inside list-decimal space-y-1 rounded-2xl bg-gold-50 px-4 py-3 text-sm text-ink-900 ring-1 ring-gold-200">
+    <li>{{ __('अकाउंट बनाइए, फिर एडमिन उसकी जाँच करेंगे।') }}</li>
+    <li>{{ __('मंज़ूरी के बाद अपना बायोडाटा बनाइए।') }}</li>
+    <li>{{ __('बायोडाटा की भी जाँच होती है, उसके बाद वह सबको दिखता है।') }}</li>
+</ol>
+
 <div class="mb-6" aria-hidden="true">
     <div class="flex items-center justify-between text-sm font-bold text-ink-800"><span>{{ __('प्रगति') }}</span><span id="regpct">0%</span></div>
     <div class="mt-1 h-2 overflow-hidden rounded-full bg-ink-100"><div id="regbar" class="h-full w-0 rounded-full bg-gradient-to-r from-gold-400 to-kumkum-600 transition-all duration-500"></div></div>
@@ -125,9 +131,26 @@
         </div>
     </fieldset>
 
-    {{-- 4: consent --}}
+    {{-- 4: references --}}
+    <fieldset class="space-y-4 border-t border-ink-100 pt-6">
+        <legend class="mb-3 flex items-center gap-2 text-base font-bold text-ink-900"><span class="grid h-8 w-8 place-items-center rounded-full bg-kumkum-700 text-xs text-white ring-2 ring-gold-300">4</span>{{ __('समाज के दो परिचित') }}</legend>
+        <p class="text-sm text-ink-700">{{ __('एडमिन पहचान के लिए इनसे बात कर सकते हैं। यह जानकारी सिर्फ़ एडमिन देखते हैं।') }}</p>
+        @foreach([1, 2] as $n)
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach(["ref{$n}_name" => [__('परिचित :n का नाम', ['n' => $n]), 'text'], "ref{$n}_phone" => [__('परिचित :n का मोबाइल', ['n' => $n]), 'tel']] as $field => [$label, $type])
+                    <div>
+                        <label for="{{ $field }}" class="field-label">{{ $label }}</label>
+                        <input id="{{ $field }}" name="{{ $field }}" type="{{ $type }}" value="{{ old($field) }}" required class="input min-h-[3.25rem] text-base {{ $err($field) }}">
+                        @error($field)<p class="field-error flex items-center gap-1">{!! $warnIcon !!}{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+            </div>
+        @endforeach
+    </fieldset>
+
+    {{-- 5: consent --}}
     <fieldset class="border-t border-ink-100 pt-6">
-        <legend class="mb-3 flex items-center gap-2 text-base font-bold text-ink-900"><span class="grid h-8 w-8 place-items-center rounded-full bg-kumkum-700 text-xs text-white ring-2 ring-gold-300">4</span>{{ __('सहमति') }}</legend>
+        <legend class="mb-3 flex items-center gap-2 text-base font-bold text-ink-900"><span class="grid h-8 w-8 place-items-center rounded-full bg-kumkum-700 text-xs text-white ring-2 ring-gold-300">5</span>{{ __('सहमति') }}</legend>
         <label class="flex items-start gap-3 rounded-2xl bg-ink-50/70 p-4 text-base text-ink-900 ring-1 {{ $errors->has('consent') ? 'ring-rose-300' : 'ring-ink-100' }}">
             <input type="checkbox" name="consent" value="1" @checked(old('consent')) class="mt-0.5 h-6 w-6 shrink-0 rounded border-ink-300 text-kumkum-600">
             <span>{{ __('मैं') }} <a href="{{ route('page.terms') }}" target="_blank" class="font-semibold underline">{{ __('नियम व शर्तें') }}</a> {{ __('और') }} <a href="{{ route('page.privacy') }}" target="_blank" class="font-semibold underline">{{ __('गोपनीयता नीति') }}</a> {{ __('से सहमत हूँ और अपनी जानकारी के उपयोग की अनुमति देता/देती हूँ।') }}</span>
@@ -172,4 +195,5 @@
     progress(); strength(); match();
 })();
 </script>
+@include('partials.district-by-state')
 @endsection

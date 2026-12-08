@@ -17,6 +17,20 @@
                 <div><dt class="text-[11px] font-semibold uppercase tracking-wide text-ink-400">{{ __($k) }}</dt><dd class="font-medium text-ink-900">{{ $v ?: '—' }}</dd></div>
             @endforeach
         </dl>
+
+        <h3 class="mt-6 text-sm font-bold uppercase tracking-wide text-ink-500">{{ __('References (call to confirm)') }}</h3>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            @foreach([[$user->ref1_name, $user->ref1_phone], [$user->ref2_name, $user->ref2_phone]] as [$refName, $refPhone])
+                @if($refPhone)
+                    <a href="tel:{{ $refPhone }}" class="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm ring-1 ring-ink-100 hover:bg-ink-50">
+                        <span class="font-medium text-ink-900">{{ $refName }}</span>
+                        <span class="whitespace-nowrap font-bold text-kumkum-700">&#128222; {{ $refPhone }}</span>
+                    </a>
+                @else
+                    <p class="rounded-xl px-3 py-2 text-sm text-ink-600 ring-1 ring-ink-100">{{ __('No reference given') }}</p>
+                @endif
+            @endforeach
+        </div>
         @if($user->reject_reason)<p class="mt-4 rounded-xl bg-kumkum-50 p-3 text-sm text-kumkum-700"><b>{{ __('Reject reason') }}:</b> {{ $user->reject_reason }}</p>@endif
 
         @if($biodatas->count())

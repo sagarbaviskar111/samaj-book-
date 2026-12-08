@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Biodata\PhotoRequest;
 use App\Models\Biodata;
 use App\Models\BiodataPhoto;
+use App\Services\BiodataService;
 use App\Support\BiodataAccess;
 use App\Support\BiodataImages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class PhotoController extends Controller
 {
@@ -21,25 +21,10 @@ class PhotoController extends Controller
         $files = $request->file('photos');
         $room = BiodataImages::MAX_PHOTOS - $biodata->photos()->count();
         if (count($files) > $room) {
-            return back()->withErrors(['photos' => "You can upload at most ".BiodataImages::MAX_PHOTOS." photos ({$room} slot(s) left)."]);
+            return back()->withErrors(['photos' => 'You can upload at most '.BiodataImages::MAX_PHOTOS." photos ({$room} slot(s) left)."]);
         }
 
-        $added = 0;
-        foreach ($files as $file) {
-            $path = BiodataImages::store($file, $biodata->id);
-            if (! $path) {
-                continue;
-            }
-            $count = $biodata->photos()->count();
-            $biodata->photos()->create(['path' => $path, 'is_primary' => $count === 0, 'sort' => $count]);
-            $added++;
-        }
-
-        if ($added && $biodata->status === 'approved') {
-            $biodata->status = 'pending'; // new photos need moderation
-            $biodata->verified = false;
-            $biodata->save();
-        }
+        $added = app(BiodataService::class)->addPhotos($biodata, $files);
 
         return back()->with('status', $added ? __(':n फ़ोटो जोड़ दी गई।', ['n' => $added]) : __('यह फ़ोटो पढ़ी नहीं जा सकी। दूसरी फ़ोटो चुनिए।'));
     }
@@ -49,12 +34,7 @@ class PhotoController extends Controller
         $biodata = $photo->biodata;
         abort_unless(BiodataAccess::canManage($request->user(), $biodata), 403);
 
-        $wasPrimary = $photo->is_primary;
-        Storage::disk('public')->delete($photo->path);
-        $photo->delete();
-        if ($wasPrimary && ($next = $biodata->photos()->first())) {
-            $next->update(['is_primary' => true]);
-        }
+        app(BiodataService::class)->deletePhoto($photo);
 
         return back()->with('status', __('फ़ोटो हटा दी गई।'));
     }
@@ -64,12 +44,7 @@ class PhotoController extends Controller
         $biodata = $photo->biodata;
         abort_unless(BiodataAccess::canManage($request->user(), $biodata), 403);
 
-        $biodata->photos()->update(['is_primary' => false]);
-        $photo->update(['is_primary' => true, 'sort' => 0]);
-        $i = 1;
-        foreach ($biodata->photos()->where('id', '!=', $photo->id)->get() as $other) {
-            $other->update(['sort' => $i++]);
-        }
+        app(BiodataService::class)->setPrimaryPhoto($photo);
 
         return back()->with('status', __('मुख्य फ़ोटो बदल दी गई।'));
     }
