@@ -15,8 +15,6 @@
         ['t' => __('समाज बैठक'), 'b' => __('सभी सदस्यों से निवेदन है कि आगामी बैठक में अवश्य पधारें।'), 'g' => 2],
     ];
     $heart = 'M12 21s-7.5-4.6-9.3-9.2C1.4 8.3 3.4 5 6.8 5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.4 0 5.4 3.3 4.1 6.8C19.5 16.4 12 21 12 21z';
-    $bubbles = [[8, 16, 14, 0], [22, 10, 17, 3], [38, 22, 12, 6], [55, 12, 15, 1.5], [70, 18, 13, 8], [84, 11, 16, 4.5], [93, 20, 12, 10]];
-    $petals = [[6, 17, 0], [19, 21, 4], [34, 15, 8], [52, 19, 2], [66, 14, 6], [79, 22, 10], [91, 16, 12]];
 @endphp
 
 {{-- shared marigold symbol --}}
@@ -34,91 +32,174 @@
     </defs>
 </svg>
 
-{{-- HERO --}}
-<section class="hr-hero hr-pattern relative overflow-hidden pb-24 pt-16 text-white sm:pb-32">
-    {{-- ribbon --}}
-    <div class="relative z-[3] border-b border-gold-300/25 bg-kumkum-950/55 py-2">
-        <div class="mx-auto flex max-w-6xl items-center justify-center gap-3 px-4">
-            <x-brand.diya class="h-7 w-8 shrink-0" />
-            <p class="font-brand text-base leading-[1.6] tracking-wide text-gold-200 sm:text-lg">॥ श्री गणेशाय नमः ॥</p>
-            <x-brand.diya class="h-7 w-8 shrink-0" />
+
+{{-- HERO: pinned, scroll-linked (image zooms + dims, headline hands over to a second line) --}}
+<section class="ap-track ap-hero" data-track="hero" aria-label="{{ config('app.name') }}">
+    <div class="ap-pin">
+        <div class="ap-hero-media">
+            <picture>
+                <source media="(min-width: 768px)" srcset="{{ asset('images/landing/hero-couple.webp') }}">
+                <img class="ap-hero-img" src="{{ asset('images/landing/hero-couple-sm.webp') }}" width="960" height="1189" alt="{{ __('विवाह की रस्म में खिलखिलाते दूल्हा-दुल्हन और मुस्कुराता परिवार') }}" fetchpriority="high" decoding="async">
+            </picture>
+            <div class="ap-hero-dim"></div>
+            <div class="ap-hero-shade"></div>
         </div>
-    </div>
 
-    {{-- toran across the hero --}}
-    <div class="relative z-[2] opacity-80" aria-hidden="true"><x-brand.toran :units="14" class="h-8 sm:h-11" /></div>
-
-    {{-- decorative drifting bubbles + marigold petals (CSS only) --}}
-    <div class="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden="true">
-        @foreach ($bubbles as [$x, $s, $t, $dl])
-            <span class="hr-bubble" style="--x: {{ $x }}%; --s: {{ $s }}px; --t: {{ $t }}s; --dl: -{{ $dl }}s; --dx: {{ $x % 2 ? 26 : -22 }}px"></span>
-        @endforeach
-        @foreach ($petals as [$x, $t, $dl])
-            <span class="hr-petal" style="--x: {{ $x }}%; --t: {{ $t }}s; --dl: -{{ $dl }}s; --dx: {{ $x % 2 ? 50 : -40 }}px"></span>
-        @endforeach
-        <svg class="pub-spin-slow absolute -right-28 top-24 h-[26rem] w-[26rem] text-gold-400/10" aria-hidden="true"><use href="#pub-marigold"/></svg>
-    </div>
-
-    <div class="relative z-[2] mx-auto mt-4 grid max-w-6xl items-center gap-10 px-4 lg:grid-cols-[1.15fr_.85fr] lg:gap-8">
-        <div class="hr-reveal">
-            <span class="inline-flex items-center gap-2 rounded-full bg-black/20 px-3.5 py-1.5 text-sm font-semibold text-gold-200 ring-1 ring-gold-300/35">
-                <svg class="h-4 w-4 text-gold-300" aria-hidden="true"><use href="#pub-marigold"/></svg> {{ __('धोबी (रजक) समाज का अपना, सुरक्षित मंच') }}
-            </span>
-            <h1 class="hr-brand mt-5 text-[2.3rem] font-normal sm:text-5xl lg:text-[3.45rem]">
-                {{ __('अपने समाज में,') }} <span class="hr-shine">{{ __('अपनों के बीच') }}</span> {{ __('जीवनसाथी की तलाश') }}
-            </h1>
-            <p class="mt-5 max-w-xl text-lg leading-relaxed text-kumkum-100/95">{{ __('जाँचे-परखे बायोडाटा, आपके नियंत्रण में प्राइवेसी, और परिवार जैसा अपना समाज।') }}</p>
-            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="{{ $reg }}" class="btn-gold min-h-[3.25rem] px-8 py-4 text-base shadow-xl shadow-gold-500/30 hover:-translate-y-0.5">{{ __('रजिस्टर करें') }}
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
-                </a>
-                <a href="{{ $log }}" class="btn min-h-[3.25rem] border border-gold-300/50 bg-transparent px-8 py-4 text-base text-gold-100 hover:bg-white/10">{{ __('लॉगिन') }}</a>
+        <div class="ap-hero-a">
+            <div class="mx-auto max-w-6xl px-4 text-white">
+                <span class="inline-flex items-center gap-2 rounded-full bg-black/30 px-3.5 py-1.5 text-sm font-semibold text-gold-200 ring-1 ring-gold-300/35 backdrop-blur">
+                    <svg class="h-4 w-4 text-gold-300" aria-hidden="true"><use href="#pub-marigold"/></svg> {{ __('धोबी (रजक) समाज का अपना, सुरक्षित मंच') }}
+                </span>
+                <h1 class="hr-brand mt-4 max-w-4xl text-[2.05rem] font-normal leading-[1.5] sm:text-5xl lg:text-[3.4rem]">
+                    {{ __('अपने समाज में,') }} <span class="hr-shine">{{ __('अपनों के बीच') }}</span> {{ __('जीवनसाथी की तलाश') }}
+                </h1>
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <a href="{{ $reg }}" class="btn-gold min-h-[3.25rem] px-8 py-4 text-base shadow-xl shadow-gold-500/30 hover:-translate-y-0.5">{{ __('रजिस्टर करें') }}
+                        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                    </a>
+                    <a href="{{ $log }}" class="btn min-h-[3.25rem] border border-white/40 bg-white/5 px-8 py-4 text-base text-white backdrop-blur hover:bg-white/15">{{ __('लॉगिन') }}</a>
+                </div>
+                <ul class="mt-6 hidden flex-wrap gap-2 text-sm font-medium sm:flex">
+                    @foreach (['जाँचे हुए प्रोफ़ाइल', 'प्राइवेसी पहले', 'समाज के लिए निःशुल्क'] as $chip)
+                        <li class="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-3 py-1.5 ring-1 ring-gold-300/25 backdrop-blur">
+                            <svg viewBox="0 0 24 24" class="h-4 w-4 text-gold-300" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>{{ __($chip) }}
+                        </li>
+                    @endforeach
+                </ul>
             </div>
-            <ul class="mt-7 flex flex-wrap gap-2 text-sm font-medium">
-                @foreach (['जाँचे हुए प्रोफ़ाइल', 'प्राइवेसी पहले', 'समाज के लिए निःशुल्क'] as $chip)
-                    <li class="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1.5 ring-1 ring-gold-300/25">
-                        <svg viewBox="0 0 24 24" class="h-4 w-4 text-gold-300" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>{{ __($chip) }}
-                    </li>
-                @endforeach
-            </ul>
         </div>
 
-        {{-- Ganesh + kalash --}}
-        <div class="hr-reveal relative mx-auto flex w-full max-w-sm items-end justify-center gap-1 sm:max-w-md" style="--d:150ms">
-            <div class="absolute inset-x-6 bottom-6 top-6 rounded-t-[999px] rounded-b-3xl bg-black/15 ring-1 ring-gold-300/30" aria-hidden="true"></div>
-            <x-brand.kalash class="relative z-[1] mb-3 hidden h-28 w-auto sm:block" />
-            <x-brand.ganesh class="relative z-[1] w-52 sm:w-64 lg:w-72" :light="true" loading="eager" />
-            <div class="relative z-[1] mb-3 hidden flex-col items-center gap-3 sm:flex">
-                <x-brand.diya class="h-10 w-12" />
-                <x-brand.kalash class="h-20 w-auto" />
+        <div class="ap-hero-b">
+            <div class="max-w-3xl text-white">
+                <p class="hr-eyebrow hr-eyebrow-light">{{ __('दो परिवार, एक रिश्ता') }}</p>
+                <p class="hr-brand mt-3 text-[2rem] leading-[1.5] sm:text-5xl lg:text-6xl">{{ __('जहाँ रिश्ते भरोसे से जुड़ते हैं') }}</p>
+                <p class="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-kumkum-100/95">{{ __('जाँचे-परखे बायोडाटा, आपके नियंत्रण में प्राइवेसी, और परिवार जैसा अपना समाज।') }}</p>
+                <a href="{{ $reg }}" class="btn-gold mt-7 min-h-[3.25rem] px-9 py-4 text-base shadow-xl shadow-gold-500/30">{{ __('रजिस्टर करें') }}</a>
             </div>
-            <x-brand.diya class="relative z-[1] mb-6 h-9 w-11 sm:hidden" />
         </div>
-    </div>
 
-    {{-- clothesline of biodata cards: the samaj's own trade as a signature motif --}}
-    <div class="hr-reveal relative z-[2] mx-auto mt-12 max-w-3xl px-4" style="--d:250ms">
-        <x-brand.clothesline />
-        <p class="mt-5 text-center font-display text-lg leading-[1.7] text-gold-100">{{ __('साफ़ नीयत, साफ़-सुथरे और भरोसेमंद रिश्ते') }}</p>
-        <p class="text-center text-sm text-kumkum-100/70">{{ __('Verified biodata. Photos stay blurred until you accept an interest.') }}</p>
+        <span class="ap-cue" aria-hidden="true"><i></i></span>
     </div>
-
-    <svg class="absolute inset-x-0 bottom-0 z-[2] h-8 w-full text-cream sm:h-12" viewBox="0 0 1440 48" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path d="M0 48V20c240 28 480 28 720 8s480-20 720 0v20z"/></svg>
 </section>
 
-{{-- COUNTERS --}}
-<section class="relative z-10 mx-auto -mt-2 max-w-5xl px-4" aria-label="{{ __('Community statistics') }}">
-    <div class="hr-reveal card relative overflow-hidden border-t-4 border-gold-400 px-2 py-6 text-center">
-        <p class="hr-eyebrow mb-4">{{ __('समाज का भरोसा') }}</p>
-        <div class="grid grid-cols-3 divide-x divide-gold-200">
+{{-- TRUST NUMBERS --}}
+<section class="relative bg-cream px-4 py-16 sm:py-24" aria-label="{{ __('Community statistics') }}">
+    <div class="mx-auto max-w-5xl text-center">
+        <p class="hr-eyebrow hr-reveal">{{ __('समाज का भरोसा') }}</p>
+        <div class="hr-reveal mt-8 grid grid-cols-3 divide-x divide-gold-300/70">
             @foreach ([['members', 'सदस्य', 'Members'], ['biodata', 'बायोडाटा', 'Biodata'], ['matches', 'रिश्ते जुड़े', 'Matches']] as [$k, $hi, $en])
-                <div class="px-2">
-                    <div class="font-display text-3xl font-bold text-kumkum-700 sm:text-5xl" data-count="{{ $stats[$k] }}">{{ $stats[$k] }}</div>
-                    <div class="mt-1 text-base font-semibold text-ink-900">{{ __($hi) }}</div>
-                    <div class="text-xs uppercase tracking-wide text-ink-600">{{ __($en) }}</div>
+                <div class="px-2 sm:px-6">
+                    <div class="font-display text-4xl font-bold leading-tight text-kumkum-700 sm:text-6xl lg:text-7xl" data-count="{{ $stats[$k] }}">{{ $stats[$k] }}</div>
+                    <div class="mt-2 text-base font-semibold text-ink-900 sm:text-lg">{{ __($hi) }}</div>
+                    <div class="text-xs uppercase tracking-wider text-ink-600">{{ __($en) }}</div>
                 </div>
             @endforeach
         </div>
+    </div>
+</section>
+
+{{-- STATEMENT: words light up with scroll --}}
+@php
+    $statement = __('रिश्ता सिर्फ़ दो लोगों का नहीं, दो परिवारों का होता है। इसीलिए हमने बनाया एक ऐसा मंच, जहाँ हर परिवार अपनों के बीच, पूरे भरोसे के साथ, सही जीवनसाथी तक पहुँचे।');
+    $statementWords = preg_split('/\s+/u', trim($statement));
+    $highlight = ['परिवारों', 'अपनों', 'भरोसे'];
+@endphp
+<section class="ap-track ap-state hr-paper" data-track="state" aria-label="{{ __('हमारा मक़सद') }}" style="--n: {{ count($statementWords) }}">
+    <div class="ap-pin">
+        <p class="ap-words">
+            @foreach ($statementWords as $i => $word)
+                <span class="ap-w {{ in_array(trim($word, ',।. '), $highlight, true) ? 'ap-w-hi' : '' }}" style="--i: {{ $i }}">{{ $word }}</span>{{ ' ' }}
+            @endforeach
+        </p>
+    </div>
+</section>
+
+{{-- GANESH: shubharambh turntable that rotates as you scroll --}}
+<section class="ap-track ap-turn" data-track="turn" aria-labelledby="turn-h">
+    <div class="ap-pin">
+        <div class="ap-turn-grid">
+            <div class="ap-turn-stage" aria-hidden="true">
+                @foreach ([1, 2, 3, 4] as $f)
+                    <img class="ap-turn-img {{ $f === 1 ? 'is-on' : '' }}" data-frame src="{{ asset('images/landing/ganesh-turn-'.$f.'.webp') }}" alt="" width="520" height="580" loading="lazy" decoding="async">
+                @endforeach
+            </div>
+            <div class="text-center lg:text-left">
+                <p class="hr-eyebrow">{{ __('शुभारंभ') }}</p>
+                <h2 id="turn-h" class="hr-brand mt-2 text-[1.9rem] leading-[1.5] text-kumkum-800 sm:text-5xl">{{ __('॥ श्री गणेशाय नमः ॥') }}</h2>
+                <p class="ap-fade mt-3 text-lg leading-[1.8] text-ink-800 sm:text-xl" style="--a:.12">{{ __('हर शुभ काम की शुरुआत गणपति बप्पा के आशीर्वाद से होती है।') }}</p>
+                <p class="ap-fade mt-2 text-lg leading-[1.8] text-ink-700 sm:text-xl" style="--a:.4">{{ __('आपके रिश्ते की शुरुआत भी हो, अपनों के बीच, सही परंपरा के साथ।') }}</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- CHAPTERS: how it works, one step per scroll beat --}}
+@php
+    $chapters = [
+        ['रजिस्टर करें', 'फ़ोन नंबर से रजिस्टर करें। एडमिन केवल असली सदस्यों को अप्रूव करते हैं।', 'baraat', 'दूल्हे की बारात, ढोल-ताशे और समाज की रौनक'],
+        ['बायोडाटा बनाएँ', 'अपना बायोडाटा भरें, फ़ोटो जोड़ें और PDF डाउनलोड करें।', 'haldi-kunku', 'हल्दी-कुमकुम में जुटी परिवार की महिलाएँ'],
+        ['खोजें और इंटरेस्ट भेजें', 'फ़िल्टर से खोजें, शॉर्टलिस्ट करें और इंटरेस्ट भेजें।', 'haldi-couple', 'फूलों की वर्षा में मुस्कुराता जोड़ा'],
+        ['स्वीकार होने पर संपर्क', 'इंटरेस्ट स्वीकार होने के बाद ही संपर्क विवरण खुलता है।', 'ritual-nath', 'विवाह की रस्म में नथ पहनाता दूल्हा'],
+    ];
+@endphp
+<section class="ap-track ap-chap" data-track="chap" aria-labelledby="how-h">
+    <div class="ap-pin">
+        <div class="ap-chap-wrap">
+            <div class="ap-chap-img-wrap">
+                @foreach ($chapters as $i => [$t, $d, $img, $alt])
+                    <img class="ap-chap-img {{ $i === 0 ? 'is-on' : '' }}" data-step="{{ $i }}" src="{{ asset('images/landing/'.$img.'.webp') }}" alt="{{ __($alt) }}" width="1500" height="1000" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async">
+                @endforeach
+            </div>
+            <div class="flex flex-col justify-center">
+                <p class="hr-eyebrow">{{ __('How it works') }}</p>
+                <h2 id="how-h" class="hr-h mt-1 text-2xl font-bold text-ink-900 sm:text-4xl">{{ __('कैसे काम करता है') }}</h2>
+                <div class="ap-chap-text mt-4 min-h-[11rem] sm:min-h-[13rem]">
+                    @foreach ($chapters as $i => [$t, $d])
+                        <div class="ap-step {{ $i === 0 ? 'is-on' : '' }}" data-step="{{ $i }}">
+                            <div class="flex items-center gap-4">
+                                <span class="ap-num" aria-hidden="true">0{{ $i + 1 }}</span>
+                                <h3 class="hr-h text-2xl font-bold leading-snug text-kumkum-800 sm:text-4xl">{{ __($t) }}</h3>
+                            </div>
+                            <p class="mt-3 max-w-md text-lg leading-relaxed text-ink-700 sm:text-xl">{{ __($d) }}</p>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="ap-rail-bar mt-4" aria-hidden="true">
+                    @foreach ($chapters as $i => $c)<span class="ap-seg" style="--i: {{ $i }}"><i></i></span>@endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- GALLERY: rasam & shringar, side-scroll driven by vertical scroll --}}
+@php
+    $rasams = [
+        ['pheta', 'साफ़ा', 'दूल्हे की शान', 'सिर पर सजा साफ़ा, मोती की लड़ियाँ और सुनहरा ब्रोच'],
+        ['mangalsutra', 'मंगलसूत्र और नथ', 'सुहाग की निशानी', 'काले मोती, सोने की नक़्क़ाशी, और मोतियों की पारंपरिक नथ'],
+        ['kumkum', 'हल्दी-कुमकुम', 'शुभ आशीर्वाद', 'पीतल की नक़्क़ाशीदार कुमकुम-हल्दी डिब्बी'],
+        ['shubh-mangal', 'शुभ मंगल सावधान', 'नए जीवन की शुरुआत', 'स्वस्तिक और पैस्ली की कढ़ाई वाला मंगल वस्त्र'],
+    ];
+@endphp
+<section class="ap-track ap-gal" data-track="rail" aria-labelledby="gal-h">
+    <div class="ap-pin">
+        <div class="mx-auto w-full max-w-6xl px-4">
+            <p class="hr-eyebrow hr-eyebrow-light">{{ __('रस्में और परंपराएँ') }}</p>
+            <h2 id="gal-h" class="hr-h mt-2 max-w-2xl text-3xl font-bold leading-[1.5] sm:text-5xl">{{ __('हर रस्म, हर परंपरा, अपनों के बीच') }}</h2>
+            <p class="mt-3 max-w-xl text-lg leading-relaxed text-white/70">{{ __('सगाई से फेरों तक, हमारी संस्कृति की हर निशानी का सम्मान।') }}</p>
+        </div>
+        <div class="ap-gal-rail" data-rail>
+            @foreach ($rasams as [$img, $t, $sub, $alt])
+                <figure class="ap-card">
+                    <img src="{{ asset('images/landing/'.$img.'.webp') }}" alt="{{ __($alt) }}" width="1400" height="966" loading="lazy" decoding="async">
+                    <figcaption>
+                        <span class="text-sm font-semibold tracking-wide text-gold-300">{{ __($sub) }}</span>
+                        <span class="hr-h mt-0.5 block text-2xl font-bold sm:text-3xl">{{ __($t) }}</span>
+                    </figcaption>
+                </figure>
+            @endforeach
+        </div>
+        <div class="ap-gal-prog" aria-hidden="true"><i></i></div>
     </div>
 </section>
 
@@ -163,6 +244,71 @@
                         </li>
                     @endforeach
                 </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- PRIVACY VISUAL --}}
+<section class="hr-neel hr-pattern relative overflow-hidden py-16 text-white sm:py-24" aria-labelledby="feat-h">
+    <div class="relative mx-auto max-w-6xl px-4">
+        <div class="hr-reveal mx-auto max-w-2xl text-center">
+            <p class="hr-eyebrow hr-eyebrow-light">{{ __('Why Samaj Book') }}</p>
+            <h2 id="feat-h" class="hr-h mt-2 text-3xl font-bold sm:text-4xl">{{ __('आपकी प्राइवेसी, हमारी प्राथमिकता') }}</h2>
+            <p class="mt-3 text-base text-neel-100">{{ __('आपकी फ़ोटो और नंबर कौन देखे, यह आप तय करते हैं।') }} <span class="text-neel-200">{{ __('(कार्ड पर टैप करें या माउस ले जाएँ।)') }}</span></p>
+        </div>
+
+        <div class="mt-10 grid items-center gap-8 lg:grid-cols-2">
+            <div class="hr-reveal pub-privacy mx-auto w-full max-w-sm outline-none" tabindex="0" role="img" aria-label="{{ __('Illustration: contact hidden until interest is accepted, photo blurred with watermark') }}">
+                <div class="rounded-[1.75rem] bg-cream p-3 text-ink-950 shadow-2xl ring-2 ring-gold-300/60">
+                    <div class="relative h-52 overflow-hidden rounded-2xl bg-gradient-to-br from-gold-300 via-kumkum-400 to-kumkum-800">
+                        <svg viewBox="0 0 100 100" class="pub-blur-demo absolute inset-0 m-auto h-40 w-40 text-white/80" fill="currentColor" aria-hidden="true"><circle cx="50" cy="36" r="20"/><path d="M12 96c0-22 17-36 38-36s38 14 38 36z"/></svg>
+                        <div class="absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
+                            <span class="-rotate-12 select-none whitespace-nowrap font-display text-2xl font-bold tracking-widest text-white/30">SAMAJBOOK &middot; SAMAJBOOK</span>
+                        </div>
+                        <span class="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-kumkum-800"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>{{ __('Photo blur + watermark') }}</span>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sandal px-4 py-3">
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wide text-ink-700">{{ __('Contact') }}</div>
+                            <div class="relative font-mono text-base font-bold tracking-wider text-ink-900">
+                                <span class="pub-lock-shut" aria-hidden="true">98•••• ••••0</span>
+                                <span class="pub-lock-open absolute left-0 top-0" aria-hidden="true">98765 43210</span>
+                            </div>
+                        </div>
+                        <div class="relative h-10 w-10">
+                            <span class="pub-lock-shut absolute inset-0 grid place-items-center rounded-full bg-kumkum-700 text-white"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z"/></svg></span>
+                            <span class="pub-lock-open absolute inset-0 grid place-items-center rounded-full bg-tulsi-500 text-white"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px] font-semibold">
+                        <span class="rounded-full bg-kumkum-50 py-1.5 text-kumkum-700">1 Interest</span>
+                        <span class="rounded-full bg-gold-100 py-1.5 text-gold-600">2 Accept</span>
+                        <span class="rounded-full bg-emerald-50 py-1.5 text-tulsi-600">3 Unlocked</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                @php
+                    $feats = [
+                        ['संपर्क तभी खुले जब आप चाहें', 'फ़ोन नंबर तभी दिखेगा जब आप इंटरेस्ट स्वीकार करें।', 'M12 11c1.1 0 2-.9 2-2V7a2 2 0 10-4 0v2c0 1.1.9 2 2 2zM6 11h12v9H6z'],
+                        ['फ़ोटो ब्लर और वॉटरमार्क', 'दुरुपयोग से बचाव के लिए सुरक्षित फ़ोटो।', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'],
+                        ['एडमिन द्वारा जाँच', 'हर सदस्य और बायोडाटा की एडमिन जाँच।', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'],
+                        ['बायोडाटा PDF', 'सुंदर बायोडाटा PDF डाउनलोड और शेयर करें।', 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5'],
+                        ['स्मार्ट सूचनाएँ', 'नए रिश्ते, इंटरेस्ट और अपडेट की सूचना।', 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9zM13.7 21a2 2 0 01-3.4 0'],
+                        ['समाज का फ़ीड', 'समाज की खबरें, फ़ोटो और बधाइयाँ एक जगह।', 'M9 11a4 4 0 100-8 4 4 0 000 8zM3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M16 3.1a4 4 0 010 7.8M21 21v-2a4 4 0 00-3-3.9'],
+                    ];
+                @endphp
+                @foreach ($feats as $i => [$t, $d, $p])
+                    <div class="hr-reveal rounded-[var(--radius-card)] bg-white/[.07] p-4 ring-1 ring-gold-300/25 transition hover:-translate-y-1 hover:bg-white/10" style="--d: {{ ($i % 2) * 90 }}ms">
+                        <div class="grid h-10 w-10 place-items-center rounded-xl bg-gold-400 text-ink-950">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $p }}"/></svg>
+                        </div>
+                        <h3 class="mt-3 font-sans text-base font-bold leading-snug">{{ __($t) }}</h3>
+                        <p class="mt-1 text-base leading-snug text-neel-100">{{ __($d) }}</p>
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>
@@ -234,108 +380,6 @@
 </section>
 @endif
 
-{{-- HOW IT WORKS --}}
-<section class="mx-auto max-w-6xl px-4 py-16 sm:py-24" aria-labelledby="how-h">
-    <div class="hr-reveal text-center">
-        <p class="hr-eyebrow">{{ __('How it works') }}</p>
-        <h2 id="how-h" class="hr-h mt-2 text-3xl font-bold text-ink-900 sm:text-4xl">{{ __('कैसे काम करता है') }}</h2>
-        <p class="mx-auto mt-2 max-w-md text-base text-ink-700">{{ __('चार आसान कदम, अपनों के बीच रिश्ते तक।') }}</p>
-    </div>
-    @php
-        $steps = [
-            ['रजिस्टर करें', 'फ़ोन नंबर से रजिस्टर करें। एडमिन केवल असली सदस्यों को अप्रूव करते हैं।', 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6m3-3h-6'],
-            ['बायोडाटा बनाएँ', 'अपना बायोडाटा भरें, फ़ोटो जोड़ें और PDF डाउनलोड करें।', 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6'],
-            ['खोजें और इंटरेस्ट भेजें', 'फ़िल्टर से खोजें, शॉर्टलिस्ट करें और इंटरेस्ट भेजें।', 'M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z'],
-            ['स्वीकार होने पर संपर्क', 'इंटरेस्ट स्वीकार होने के बाद ही संपर्क विवरण खुलता है।', $heart],
-        ];
-    @endphp
-    <div class="relative mt-12">
-        <div class="absolute left-[12.5%] right-[12.5%] top-7 hidden h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent lg:block" aria-hidden="true"></div>
-        <div class="absolute bottom-6 left-7 top-6 w-0.5 bg-gradient-to-b from-gold-400 via-kumkum-300 to-transparent lg:hidden" aria-hidden="true"></div>
-        <ol class="grid gap-8 lg:grid-cols-4 lg:gap-6">
-            @foreach ($steps as $i => [$t, $d, $p])
-                <li class="hr-reveal relative flex gap-4 lg:block lg:text-center" style="--d: {{ $i * 120 }}ms">
-                    <div class="relative z-10 shrink-0 lg:mx-auto lg:w-14">
-                        <div class="relative grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-kumkum-700 to-kumkum-500 text-white shadow-glow ring-4 ring-cream">
-                            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $p }}"/></svg>
-                        </div>
-                        <span class="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-gold-400 text-xs font-extrabold text-ink-950 ring-2 ring-cream">{{ $i + 1 }}</span>
-                    </div>
-                    <div class="card-pad flex-1 lg:mt-5">
-                        <h3 class="text-lg font-bold leading-snug">{{ __($t) }}</h3>
-                        <p class="mt-1 text-base text-ink-700">{{ __($d) }}</p>
-                    </div>
-                </li>
-            @endforeach
-        </ol>
-    </div>
-</section>
-
-{{-- PRIVACY VISUAL --}}
-<section class="hr-neel hr-pattern relative overflow-hidden py-16 text-white sm:py-24" aria-labelledby="feat-h">
-    <div class="relative mx-auto max-w-6xl px-4">
-        <div class="hr-reveal mx-auto max-w-2xl text-center">
-            <p class="hr-eyebrow hr-eyebrow-light">{{ __('Why Samaj Book') }}</p>
-            <h2 id="feat-h" class="hr-h mt-2 text-3xl font-bold sm:text-4xl">{{ __('आपकी प्राइवेसी, हमारी प्राथमिकता') }}</h2>
-            <p class="mt-3 text-base text-neel-100">{{ __('आपकी फ़ोटो और नंबर कौन देखे, यह आप तय करते हैं।') }} <span class="text-neel-200">{{ __('(कार्ड पर टैप करें या माउस ले जाएँ।)') }}</span></p>
-        </div>
-
-        <div class="mt-10 grid items-center gap-8 lg:grid-cols-2">
-            <div class="hr-reveal pub-privacy mx-auto w-full max-w-sm outline-none" tabindex="0" role="img" aria-label="{{ __('Illustration: contact hidden until interest is accepted, photo blurred with watermark') }}">
-                <div class="rounded-[1.75rem] bg-cream p-3 text-ink-950 shadow-2xl ring-2 ring-gold-300/60">
-                    <div class="relative h-52 overflow-hidden rounded-2xl bg-gradient-to-br from-gold-300 via-kumkum-400 to-kumkum-800">
-                        <svg viewBox="0 0 100 100" class="pub-blur-demo absolute inset-0 m-auto h-40 w-40 text-white/80" fill="currentColor" aria-hidden="true"><circle cx="50" cy="36" r="20"/><path d="M12 96c0-22 17-36 38-36s38 14 38 36z"/></svg>
-                        <div class="absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
-                            <span class="-rotate-12 select-none whitespace-nowrap font-display text-2xl font-bold tracking-widest text-white/30">SAMAJBOOK &middot; SAMAJBOOK</span>
-                        </div>
-                        <span class="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-kumkum-800"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>{{ __('Photo blur + watermark') }}</span>
-                    </div>
-                    <div class="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-sandal px-4 py-3">
-                        <div>
-                            <div class="text-[11px] font-semibold uppercase tracking-wide text-ink-700">{{ __('Contact') }}</div>
-                            <div class="relative font-mono text-base font-bold tracking-wider text-ink-900">
-                                <span class="pub-lock-shut" aria-hidden="true">98•••• ••••0</span>
-                                <span class="pub-lock-open absolute left-0 top-0" aria-hidden="true">98765 43210</span>
-                            </div>
-                        </div>
-                        <div class="relative h-10 w-10">
-                            <span class="pub-lock-shut absolute inset-0 grid place-items-center rounded-full bg-kumkum-700 text-white"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z"/></svg></span>
-                            <span class="pub-lock-open absolute inset-0 grid place-items-center rounded-full bg-tulsi-500 text-white"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>
-                        </div>
-                    </div>
-                    <div class="mt-3 grid grid-cols-3 gap-1.5 text-center text-[11px] font-semibold">
-                        <span class="rounded-full bg-kumkum-50 py-1.5 text-kumkum-700">1 Interest</span>
-                        <span class="rounded-full bg-gold-100 py-1.5 text-gold-600">2 Accept</span>
-                        <span class="rounded-full bg-emerald-50 py-1.5 text-tulsi-600">3 Unlocked</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-2">
-                @php
-                    $feats = [
-                        ['संपर्क तभी खुले जब आप चाहें', 'फ़ोन नंबर तभी दिखेगा जब आप इंटरेस्ट स्वीकार करें।', 'M12 11c1.1 0 2-.9 2-2V7a2 2 0 10-4 0v2c0 1.1.9 2 2 2zM6 11h12v9H6z'],
-                        ['फ़ोटो ब्लर और वॉटरमार्क', 'दुरुपयोग से बचाव के लिए सुरक्षित फ़ोटो।', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'],
-                        ['एडमिन द्वारा जाँच', 'हर सदस्य और बायोडाटा की एडमिन जाँच।', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'],
-                        ['बायोडाटा PDF', 'सुंदर बायोडाटा PDF डाउनलोड और शेयर करें।', 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5'],
-                        ['स्मार्ट सूचनाएँ', 'नए रिश्ते, इंटरेस्ट और अपडेट की सूचना।', 'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9zM13.7 21a2 2 0 01-3.4 0'],
-                        ['समाज का फ़ीड', 'समाज की खबरें, फ़ोटो और बधाइयाँ एक जगह।', 'M9 11a4 4 0 100-8 4 4 0 000 8zM3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M16 3.1a4 4 0 010 7.8M21 21v-2a4 4 0 00-3-3.9'],
-                    ];
-                @endphp
-                @foreach ($feats as $i => [$t, $d, $p])
-                    <div class="hr-reveal rounded-[var(--radius-card)] bg-white/[.07] p-4 ring-1 ring-gold-300/25 transition hover:-translate-y-1 hover:bg-white/10" style="--d: {{ ($i % 2) * 90 }}ms">
-                        <div class="grid h-10 w-10 place-items-center rounded-xl bg-gold-400 text-ink-950">
-                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $p }}"/></svg>
-                        </div>
-                        <h3 class="mt-3 font-sans text-base font-bold leading-snug">{{ __($t) }}</h3>
-                        <p class="mt-1 text-base leading-snug text-neel-100">{{ __($d) }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-</section>
-
 {{-- SUCCESS STORIES --}}
 <section class="mx-auto max-w-6xl px-4 py-16 sm:py-24" aria-labelledby="ss-h">
     <div class="hr-reveal text-center">
@@ -349,10 +393,7 @@
                     @if ($s->image)
                         <img src="{{ asset('storage/'.$s->image) }}" alt="{{ $s->couple_names }}" loading="lazy" class="h-48 w-full object-cover">
                     @else
-                        <div class="hr-pattern relative grid h-36 place-items-center bg-gradient-to-br from-kumkum-500 to-kumkum-800 text-white">
-                            <svg viewBox="0 0 24 24" class="h-12 w-12 drop-shadow" fill="currentColor" aria-hidden="true"><path d="{{ $heart }}"/></svg>
-                            <svg class="absolute right-3 top-3 h-10 w-10 text-gold-300/70" aria-hidden="true"><use href="#pub-marigold"/></svg>
-                        </div>
+                        <img src="{{ asset('images/landing/'.['haldi-couple', 'ritual-nath', 'baraat'][$loop->index % 3].'.webp') }}" alt="" loading="lazy" decoding="async" class="h-48 w-full object-cover">
                     @endif
                     <figcaption class="p-5">
                         <div class="font-display text-xl font-bold leading-[1.6]">{{ $s->couple_names }}</div>
@@ -363,12 +404,9 @@
         </div>
     @else
         <div class="hr-reveal mx-auto mt-10 grid max-w-4xl gap-5 md:grid-cols-[1fr_1.2fr]">
-            <div class="hr-pattern relative grid min-h-[12rem] place-items-center overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-kumkum-500 via-kumkum-700 to-kumkum-900 text-white shadow-glow">
-                <div class="relative z-10 flex items-center">
-                    <span class="grid h-16 w-16 place-items-center rounded-full bg-white/15 ring-2 ring-gold-300/70"><svg viewBox="0 0 100 100" class="h-9 w-9" fill="currentColor"><circle cx="50" cy="36" r="18"/><path d="M14 94c0-22 16-34 36-34s36 12 36 34z"/></svg></span>
-                    <svg viewBox="0 0 24 24" class="pub-float z-10 -mx-2 h-9 w-9 text-gold-300" fill="currentColor" aria-hidden="true"><path d="{{ $heart }}"/></svg>
-                    <span class="grid h-16 w-16 place-items-center rounded-full bg-white/15 ring-2 ring-gold-300/70"><svg viewBox="0 0 100 100" class="h-9 w-9" fill="currentColor"><circle cx="50" cy="36" r="18"/><path d="M14 94c0-22 16-34 36-34s36 12 36 34z"/></svg></span>
-                </div>
+            <div class="relative min-h-[14rem] overflow-hidden rounded-[var(--radius-card)] shadow-glow">
+                <img src="{{ asset('images/landing/ritual-nath.webp') }}" alt="{{ __('विवाह की रस्म में नथ पहनाता दूल्हा') }}" width="1500" height="1000" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-kumkum-950/60 to-transparent" aria-hidden="true"></div>
             </div>
             <div class="card relative overflow-hidden bg-gradient-to-br from-white to-gold-50 p-7">
                 <span class="absolute -right-2 -top-4 font-display text-8xl leading-none text-gold-300/60" aria-hidden="true">&rdquo;</span>
@@ -410,18 +448,19 @@
     </div>
 </section>
 
-{{-- FINAL CTA --}}
-<section class="px-4 py-16 sm:py-20">
-    <div class="hr-reveal hr-frame mx-auto max-w-4xl shadow-glow">
-        <div class="hr-frame-in hr-hero hr-pattern relative overflow-hidden px-6 py-14 text-center text-white">
-            <x-brand.diya class="absolute bottom-4 left-4 hidden h-12 w-14 sm:block" />
-            <x-brand.kalash class="absolute bottom-4 right-5 hidden h-24 w-auto sm:block" />
-            <x-brand.broom-gadga show="both" class="mx-auto mb-3 h-10 w-auto text-gold-200" />
-            <h2 class="hr-brand text-3xl sm:text-5xl">{{ __('आज ही अपना सफ़र शुरू करें') }}</h2>
-            <p class="mx-auto mt-3 max-w-lg text-lg text-kumkum-100/90">{{ __('अपने समाज के परिवार से जुड़ें। एक मिनट में रजिस्टर करें और सही रिश्ते को आप तक आने दें।') }}</p>
-            <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <a href="{{ $reg }}" class="btn-gold min-h-[3.25rem] px-10 py-4 text-base shadow-xl hover:-translate-y-0.5">{{ __('रजिस्टर करें') }}</a>
-                <button type="button" data-install class="btn min-h-[3.25rem] border border-gold-300/50 bg-transparent px-8 py-4 text-base text-gold-100 hover:bg-white/10" hidden>{{ __('Install App') }}</button>
+{{-- FINAL CTA: card expands to full-bleed --}}
+<section class="ap-track ap-cta" data-track="cta" aria-labelledby="cta-h">
+    <div class="ap-pin">
+        <div class="ap-cta-media"><img src="{{ asset('images/landing/haldi-couple.webp') }}" alt="" width="1500" height="838" loading="lazy" decoding="async"></div>
+        <div class="ap-cta-copy">
+            <div>
+                <x-brand.broom-gadga show="both" class="mx-auto mb-3 h-10 w-auto text-gold-200" />
+                <h2 id="cta-h" class="hr-brand text-[2rem] leading-[1.5] sm:text-5xl lg:text-6xl">{{ __('आज ही अपना सफ़र शुरू करें') }}</h2>
+                <p class="mx-auto mt-3 max-w-lg text-lg text-kumkum-100/95">{{ __('अपने समाज के परिवार से जुड़ें। एक मिनट में रजिस्टर करें और सही रिश्ते को आप तक आने दें।') }}</p>
+                <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                    <a href="{{ $reg }}" class="btn-gold min-h-[3.25rem] px-10 py-4 text-base shadow-xl hover:-translate-y-0.5">{{ __('रजिस्टर करें') }}</a>
+                    <button type="button" data-install class="btn min-h-[3.25rem] border border-gold-300/50 bg-transparent px-8 py-4 text-base text-gold-100 hover:bg-white/10" hidden>{{ __('Install App') }}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -431,7 +470,56 @@
 @push('scripts')
 <script>
 (function () {
+    var root = document.documentElement;
+    root.classList.add('js', 'ap-quiet');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---- scroll engine: writes --p (0..1) on every [data-track]; CSS does the animating ----
+    var tracks = [].slice.call(document.querySelectorAll('[data-track]'));
+    var pending = false;
+    var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    var toggleSet = function (nodes, i) {
+        for (var n = 0; n < nodes.length; n++) { nodes[n].classList.toggle('is-on', +nodes[n].dataset.step === i); }
+    };
+    var update = function () {
+        pending = false;
+        var vh = window.innerHeight;
+        tracks.forEach(function (t) {
+            var r = t.getBoundingClientRect(), span = r.height - vh;
+            if (span <= 0) return;
+            var p = clamp(-r.top / span);
+            t.style.setProperty('--p', p.toFixed(4));
+            switch (t.dataset.track) {
+                case 'hero': t.classList.toggle('is-past', p > .36); break;
+                case 'cta': t.classList.toggle('is-past', p > .42); root.classList.toggle('ap-quiet', r.top > vh * .5); break;
+                case 'chap':
+                    var i = Math.min(3, Math.floor(p * 4));
+                    if (t.dataset.i !== String(i)) { t.dataset.i = i; toggleSet(t.querySelectorAll('[data-step]'), i); }
+                    break;
+                case 'turn':
+                    var f = Math.min(3, Math.floor(p * 4));
+                    if (t.dataset.f !== String(f)) {
+                        t.dataset.f = f;
+                        [].forEach.call(t.querySelectorAll('[data-frame]'), function (el, k) { el.classList.toggle('is-on', k === f); });
+                    }
+                    break;
+            }
+        });
+    };
+    var request = function () { if (!pending) { pending = true; requestAnimationFrame(update); } };
+    var measure = function () {
+        tracks.forEach(function (t) {
+            var rail = t.querySelector('[data-rail]');
+            if (rail) t.style.setProperty('--dist', Math.max(0, rail.scrollWidth - window.innerWidth) + 'px');
+        });
+        update();
+    };
+    window.addEventListener('scroll', request, {passive: true});
+    window.addEventListener('resize', measure);
+    window.addEventListener('load', measure);
+    measure();
+
+    // ---- fade-in on enter ----
     var els = document.querySelectorAll('.hr-reveal');
     if (reduce || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); }
     else {
@@ -441,7 +529,7 @@
         els.forEach(function (e) { io.observe(e); });
     }
 
-    // count-up (progressive enhancement; server-rendered text stays as fallback)
+    // ---- count-up (server-rendered text stays as fallback) ----
     var counters = document.querySelectorAll('[data-count]');
     var run = function (el) {
         var raw = el.dataset.count || '', m = raw.match(/^(\D*)([\d,]+)(.*)$/);
@@ -464,6 +552,7 @@
         counters.forEach(function (c) { cio.observe(c); });
     }
 
+    // ---- news carousel ----
     var row = document.getElementById('newsrow');
     if (row) {
         var step = function (d) { var c = row.firstElementChild; row.scrollBy({left: d * (c ? c.getBoundingClientRect().width + 16 : 300), behavior: reduce ? 'auto' : 'smooth'}); };
