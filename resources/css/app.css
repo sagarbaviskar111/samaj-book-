@@ -493,3 +493,104 @@ html[data-fs="3"] .mb-header .mb-fs-btn { min-width: 2.25rem; }
 
 /* Performance: decorative falling/rising particle animations are disabled site-wide. */
 .mb-petals, .hr-petal, .hr-bubble, .bd-confetti { display: none !important; animation: none !important; }
+
+
+/* ==== landing-apple (scroll-driven landing; JS only writes --p per [data-track], CSS does the rest) ==== */
+.ap-track { position: relative; height: var(--h, 240vh); --p: 0; }
+.ap-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+html:not(.js) .ap-track { height: auto; }
+html:not(.js) .ap-pin { position: relative; height: auto; min-height: 100svh; }
+/* reusable: fade + rise once progress passes --a (rate --s) */
+.ap-fade { --k: clamp(0, calc((var(--p) - var(--a, 0)) * var(--s, 6)), 1); opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 28px), 0); }
+html:not(.js) .ap-fade { opacity: 1; transform: none; }
+
+/* HERO */
+.ap-hero { --h: 250vh; }
+.ap-hero .ap-pin { background: #1d080d; }
+.ap-hero-media { position: absolute; inset: 0 0 auto 0; height: 72svh; overflow: hidden; }
+.ap-hero-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; transform: scale(calc(1 + var(--p) * .26)); transform-origin: 50% 38%; will-change: transform; }
+.ap-hero-dim { position: absolute; inset: 0; background: #1d080d; opacity: calc(var(--p) * .66); }
+.ap-hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(29 8 13 / .6) 0, transparent 24%, transparent 46%, #1d080d 100%); }
+.ap-hero-a { position: absolute; inset: auto 0 0 0; padding: 0 0 1.75rem; opacity: clamp(0, calc(1 - var(--p) * 2.8), 1); transform: translate3d(0, calc(var(--p) * -80px), 0); }
+.ap-hero-b { position: absolute; inset: 0; display: grid; place-items: center; padding: 5rem 1.25rem 2rem; text-align: center; opacity: clamp(0, calc((var(--p) - .4) * 4.5), 1); transform: translate3d(0, calc((1 - clamp(0, (var(--p) - .4) * 4.5, 1)) * 36px), 0); }
+.ap-hero.is-past .ap-hero-a, .ap-hero:not(.is-past) .ap-hero-b { visibility: hidden; }
+.ap-cue { position: absolute; left: 50%; bottom: 1.25rem; translate: -50% 0; opacity: clamp(0, calc(1 - var(--p) * 9), 1); display: none; }
+.ap-cue i { display: block; width: 1.5rem; height: 2.4rem; border: 2px solid rgb(255 255 255 / .6); border-radius: 9999px; position: relative; }
+.ap-cue i::after { content: ''; position: absolute; left: 50%; top: .45rem; width: 3px; height: .55rem; margin-left: -1.5px; border-radius: 3px; background: #ffd23f; animation: ap-cue 1.8s ease-in-out infinite; }
+@keyframes ap-cue { 0% { transform: translateY(0); opacity: 1 } 80%, 100% { transform: translateY(.8rem); opacity: 0 } }
+@media (min-width: 768px) {
+    .ap-hero-media { inset: 0; height: auto; }
+    .ap-hero-shade { background: linear-gradient(180deg, rgb(29 8 13 / .62) 0, transparent 22%), linear-gradient(0deg, rgb(29 8 13 / .94) 0, rgb(29 8 13 / .6) 34%, transparent 64%); }
+    .ap-hero-a { padding-bottom: 3.5rem; }
+    .ap-cue { display: block; }
+}
+
+/* STATEMENT: words light up as you scroll */
+.ap-state { --h: 210vh; }
+.ap-state .ap-pin { display: grid; place-items: center; padding: 5rem 1.25rem 2rem; }
+.ap-words { font-family: var(--font-display); font-size: clamp(1.7rem, 4.6vw, 3.5rem); line-height: 1.6; text-align: center; max-width: 60rem; color: var(--color-ink-900); text-wrap: balance; }
+.ap-w { transition: opacity .18s linear; }
+.js .ap-w { opacity: clamp(.14, calc((var(--p) - .08) / .72 * var(--n) - var(--i) + 1), 1); }
+.ap-w-hi { color: var(--color-kumkum-700); }
+
+/* GANESH TURNTABLE */
+.ap-turn { --h: 240vh; }
+.ap-turn .ap-pin { background: var(--color-cream); }
+.ap-turn-grid { height: 100%; display: grid; grid-template-rows: 46% 1fr; max-width: 72rem; margin: 0 auto; padding: 4rem 1rem 1rem; align-items: center; }
+.ap-turn-stage { position: relative; height: 100%; background: radial-gradient(closest-side, rgb(249 184 28 / .42), rgb(249 184 28 / 0) 75%); }
+.ap-turn-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; opacity: 0; transition: opacity .5s ease; transform: scale(calc(.92 + var(--p) * .1)); }
+.ap-turn-img.is-on { opacity: 1; }
+@media (min-width: 1024px) {
+    .ap-turn-grid { grid-template-rows: none; grid-template-columns: 1fr 1fr; gap: 3rem; padding-top: 5rem; }
+    .ap-turn-stage { height: min(72svh, 40rem); order: 2; }
+}
+
+/* CHAPTERS (how it works) */
+.ap-chap { --h: 420vh; }
+.ap-chap .ap-pin { background: var(--color-cream); }
+.ap-chap-wrap { height: 100%; display: grid; grid-template-rows: auto auto; align-content: center; gap: 1.5rem; max-width: 72rem; margin: 0 auto; padding: 4.75rem 1rem 1.25rem; }
+.ap-chap-img-wrap { position: relative; height: 38svh; border-radius: 1.5rem; overflow: hidden; background: var(--color-ink-900); box-shadow: 0 30px 70px -30px rgb(112 26 36 / .55); }
+.ap-chap-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.12); transition: opacity .8s ease, transform 1.6s cubic-bezier(.2, .7, .2, 1); }
+.ap-chap-img.is-on { opacity: 1; transform: scale(1); }
+.ap-chap-text { position: relative; }
+.ap-step { position: absolute; inset: 0 0 auto 0; opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity .55s ease, transform .7s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+.ap-step.is-on { opacity: 1; transform: none; pointer-events: auto; }
+html:not(.js) .ap-step { position: static; opacity: 1; transform: none; margin-bottom: 1.5rem; }
+.ap-num { font-family: var(--font-display); font-size: clamp(3rem, 9vw, 5.5rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--color-gold-500); }
+.ap-rail-bar { display: flex; gap: .5rem; }
+.ap-seg { position: relative; flex: 1; height: 4px; border-radius: 4px; background: rgb(112 26 36 / .14); overflow: hidden; }
+.ap-seg i { position: absolute; inset: 0 auto 0 0; width: calc(clamp(0, var(--p) * 4 - var(--i), 1) * 100%); background: linear-gradient(90deg, var(--color-gold-400), var(--color-kumkum-600)); }
+@media (min-width: 1024px) {
+    .ap-chap-wrap { grid-template-rows: none; grid-template-columns: 1fr 1.05fr; gap: 4.5rem; align-items: center; padding-top: 5rem; }
+    .ap-chap-img-wrap { height: min(74svh, 41rem); order: 2; }
+    .ap-chap-text { min-height: 15rem; }
+}
+
+/* GALLERY: horizontal scroll driven by vertical scroll */
+.ap-gal { --h: 300vh; background: #0a0507; color: #fff; }
+.ap-gal .ap-pin { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding-top: 3rem; background: radial-gradient(900px 500px at 85% 0%, rgb(249 184 28 / .14), transparent 60%), #0a0507; }
+.ap-gal-rail { display: flex; gap: 1.25rem; width: max-content; padding-inline: max(1rem, calc((100vw - 72rem) / 2 + 1rem)); transform: translate3d(calc(clamp(0, (var(--p) - .05) / .88, 1) * var(--dist, 0px) * -1), 0, 0); will-change: transform; }
+.ap-card { position: relative; flex: none; width: min(84vw, 44rem); aspect-ratio: 16 / 11; border-radius: 1.75rem; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 214 120 / .16), 0 40px 80px -30px #000; }
+.ap-card img { width: 100%; height: 100%; object-fit: cover; }
+.ap-card figcaption { position: absolute; inset: auto 0 0 0; padding: 3rem 1.25rem 1.1rem; background: linear-gradient(0deg, rgb(10 5 7 / .92), transparent); }
+.ap-gal-prog { height: 3px; border-radius: 3px; background: rgb(255 255 255 / .14); overflow: hidden; margin-inline: max(1rem, calc((100vw - 72rem) / 2 + 1rem)); }
+.ap-gal-prog i { display: block; height: 100%; width: calc(var(--p) * 100%); background: linear-gradient(90deg, var(--color-gold-400), var(--color-kumkum-400)); }
+html:not(.js) .ap-gal .ap-pin { overflow-x: auto; }
+
+/* CTA: card expands to full-bleed */
+.ap-cta { --h: 200vh; }
+.ap-cta .ap-pin { background: var(--color-cream); }
+.ap-cta-media { position: absolute; inset: 0; --k: clamp(0, calc(var(--p) * 2.4), 1); clip-path: inset(calc((1 - var(--k)) * 13svh) calc((1 - var(--k)) * 6vw) round calc((1 - var(--k)) * 2.5rem)); }
+.ap-cta-media img { width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1.25 - var(--p) * .25)); }
+.ap-cta-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(47 10 16 / .94), rgb(47 10 16 / .72) 55%, rgb(47 10 16 / .6)); opacity: clamp(0, calc((var(--p) - .1) * 3), 1); }
+.ap-cta-copy { text-shadow: 0 2px 18px rgb(0 0 0 / .45); position: absolute; inset: 0; display: grid; place-items: center; padding: 5rem 1.25rem 5.5rem; text-align: center; color: #fff; }
+.ap-cta:not(.is-past) .ap-cta-copy { visibility: hidden; }
+html:not(.js) .ap-cta-copy { visibility: visible; }
+@media (min-width: 640px) { .ap-cta-copy { padding-bottom: 2rem; } }
+/* keep the PWA install banner off the pinned storytelling; it appears at the closing CTA, which has its own install button */
+html.ap-quiet #install-banner { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ap-cue i::after { animation: none; }
+    .ap-step, .ap-chap-img, .ap-turn-img, .ap-w { transition: none; }
+}
