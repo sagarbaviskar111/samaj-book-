@@ -55,7 +55,7 @@ class AccountController extends Controller
             'interests_accepted' => $accepted->count(),
             'shortlist' => $user->shortlists()->count(),
             'unread_notifications' => $user->unreadNotifications()->count(),
-            'biodata_completeness' => $user->biodatas()->get()->map(fn (Biodata $biodata): int => $biodata->completeness())->max() ?? 0,
+            'biodata_completeness' => $user->biodatas()->with('photos')->get()->map(fn (Biodata $biodata): int => $biodata->completeness())->max() ?? 0,
         ]]);
     }
 
