@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\BiodataController;
 use App\Http\Controllers\Api\V1\BiodataManageController;
+use App\Http\Controllers\Api\V1\BootstrapController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\InterestController;
 use App\Http\Controllers\Api\V1\LookingForController;
@@ -37,6 +38,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(PrepareApiRequest::class)->grou
             Route::post('auth/refresh', [SessionController::class, 'refresh'])->name('refresh');
 
             Route::get('me', [SessionController::class, 'profile'])->name('me');
+            Route::get('bootstrap', BootstrapController::class)->name('bootstrap');
             Route::post('me', [AccountController::class, 'update'])->name('me.update');
             Route::put('me/language', [AccountController::class, 'language'])->name('me.language');
             Route::delete('me', [AccountController::class, 'destroy'])->middleware('throttle:5,1,api-delete-account')->name('me.destroy');
@@ -80,6 +82,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(PrepareApiRequest::class)->grou
 
             Route::get('shortlist', [ShortlistController::class, 'index'])->name('shortlist.index');
             Route::put('shortlist/{biodata}', [ShortlistController::class, 'store'])->whereNumber('biodata')->name('shortlist.store');
+            Route::post('shortlist/{biodata}', [ShortlistController::class, 'store'])->whereNumber('biodata')->name('shortlist.store.post');
             Route::delete('shortlist/{biodata}', [ShortlistController::class, 'destroy'])->whereNumber('biodata')->name('shortlist.destroy');
 
             Route::get('interests', [InterestController::class, 'index'])->name('interests.index');
@@ -96,6 +99,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(PrepareApiRequest::class)->grou
             Route::post('posts', [PostController::class, 'store'])->name('posts.store');
             Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereNumber('post')->name('posts.destroy');
             Route::put('posts/{post}/like', [PostController::class, 'like'])->whereNumber('post')->name('posts.like');
+            Route::post('posts/{post}/like', [PostController::class, 'like'])->whereNumber('post')->name('posts.like.post');
             Route::delete('posts/{post}/like', [PostController::class, 'unlike'])->whereNumber('post')->name('posts.unlike');
             Route::post('posts/{post}/comments', [PostController::class, 'comment'])->whereNumber('post')->name('comments.store');
             Route::delete('comments/{comment}', [PostController::class, 'destroyComment'])->whereNumber('comment')->name('comments.destroy');

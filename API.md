@@ -144,6 +144,22 @@ Revokes this device's token only. `204`.
 
 ## 3. App data
 
+### GET `/bootstrap` — Pending
+
+Everything needed right after sign-in, in one call.
+
+```json
+{
+  "user": { "id": 5, "name": "Asha Patil", "status": "active", "biodata_access": "lite" },
+  "is_approved": true,
+  "unread_notifications": 2,
+  "options": { "data": {}, "districts_by_state": {}, "limits": {}, "pages": {} },
+  "stats": { "posts": 0, "biodatas": 1, "unread_notifications": 2, "biodata_completeness": 80 }
+}
+```
+
+`user` has the same fields as `user` in the login response, `options` is the whole `/meta/options` response and `stats` is the `data` object of `/me/stats`. The examples above are shortened. `stats` is `null` while the member is waiting for approval.
+
 ### GET `/meta/options` — Public
 
 All dropdown values, labelled in the `Accept-Language` language. Cache it; refetch when the language changes.
@@ -330,7 +346,7 @@ All **Active**.
 | Method | Path | Response |
 |---|---|---|
 | GET | `/shortlist` | Paginated biodata summaries |
-| PUT | `/shortlist/{biodataId}` | `{ "shortlisted": true }` |
+| PUT or POST | `/shortlist/{biodataId}` | `{ "shortlisted": true }` |
 | DELETE | `/shortlist/{biodataId}` | `{ "shortlisted": false }` |
 
 Both are safe to repeat.
@@ -409,7 +425,7 @@ Body: `for_whom` (required, option `looking_for_whom`), `looking_for` (required,
 | GET | `/posts/{id}/comments` | Pending | Newest first, 20 per page |
 | POST | `/posts` | Active | Create |
 | DELETE | `/posts/{id}` | Active | Own post |
-| PUT | `/posts/{id}/like` | Active | `{ "liked": true, "count": 4 }` |
+| PUT or POST | `/posts/{id}/like` | Active | `{ "liked": true, "count": 4 }` |
 | DELETE | `/posts/{id}/like` | Active | `{ "liked": false, "count": 3 }` |
 | POST | `/posts/{id}/comments` | Active | `{ "body": "..." }` max 1000. `201` |
 | DELETE | `/comments/{id}` | Active | Comment author or post owner. `204` |

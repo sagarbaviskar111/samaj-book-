@@ -228,6 +228,77 @@ class MobileApiTest extends TestCase
         $this->assertDatabaseHas('interests', ['id' => $interest->id, 'status' => 'withdrawn']);
     }
 
+    public function test_bootstrap_without_a_token_returns_401_json(): void
+    {
+        $this->get('/api/v1/bootstrap')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+    }
+
+    public function test_bootstrap_returns_the_same_data_as_the_single_endpoints_for_an_approved_member(): void
+    {
+        $user = $this->member();
+        Biodata::factory()->forUser($user)->create();
+        $user->notify(new GeneralNotification('system', 'Welcome', null, null));
+        $headers = $this->tokenHeaders($user);
+
+        $response = $this->getJson('/api/v1/bootstrap', $headers)->assertOk()
+            ->assertJsonStructure(['user', 'is_approved', 'unread_notifications', 'options', 'stats'])
+            ->assertJsonPath('is_approved', true)
+            ->assertJsonPath('unread_notifications', 1);
+
+        $this->assertSame($this->getJson('/api/v1/me', $headers)->json('data'), $response->json('user'));
+        $this->assertSame($this->getJson('/api/v1/meta/options', $headers)->json(), $response->json('options'));
+        $this->assertSame($this->getJson('/api/v1/me/stats', $headers)->json('data'), $response->json('stats'));
+    }
+
+    public function test_bootstrap_for_a_pending_member_has_no_stats(): void
+    {
+        $headers = $this->tokenHeaders($this->member(['status' => 'pending']));
+
+        $this->getJson('/api/v1/bootstrap', $headers)->assertOk()
+            ->assertJsonPath('is_approved', false)
+            ->assertJsonPath('user.status', 'pending')
+            ->assertJsonPath('stats', null);
+    }
+
+    public function test_post_like_matches_put_like(): void
+    {
+        $author = $this->member();
+        $post = $author->posts()->create(['body' => 'Namaskar', 'visibility' => 'members', 'status' => 'visible']);
+        $headers = $this->tokenHeaders($this->member());
+        $path = '/api/v1/posts/'.$post->id.'/like';
+
+        $this->postJson($path, [], $headers)->assertOk()->assertExactJson(['liked' => true, 'count' => 1]);
+        $this->postJson($path, [], $headers)->assertOk()->assertExactJson(['liked' => true, 'count' => 1]);
+        $this->putJson($path, [], $headers)->assertOk()->assertExactJson(['liked' => true, 'count' => 1]);
+        $this->assertDatabaseCount('likes', 1);
+    }
+
+    public function test_post_shortlist_matches_put_shortlist(): void
+    {
+        $viewer = $this->member();
+        Biodata::factory()->forUser($viewer)->male()->create();
+        $candidate = Biodata::factory()->create();
+        $headers = $this->tokenHeaders($viewer);
+        $path = '/api/v1/shortlist/'.$candidate->id;
+
+        $this->postJson($path, [], $headers)->assertOk()->assertExactJson(['shortlisted' => true]);
+        $this->postJson($path, [], $headers)->assertOk()->assertExactJson(['shortlisted' => true]);
+        $this->putJson($path, [], $headers)->assertOk()->assertExactJson(['shortlisted' => true]);
+        $this->assertDatabaseCount('shortlists', 1);
+    }
+
+    public function test_login_token_opens_me_and_bootstrap(): void
+    {
+        $user = $this->member();
+
+        $token = $this->postJson('/api/v1/auth/login', ['phone' => $user->phone, 'password' => 'password', 'device_name' => 'Android'])
+            ->assertOk()->json('token');
+        $headers = ['Authorization' => 'Bearer '.$token];
+
+        $this->getJson('/api/v1/me', $headers)->assertOk()->assertJsonPath('data.id', $user->id);
+        $this->getJson('/api/v1/bootstrap', $headers)->assertOk()->assertJsonPath('user.id', $user->id);
+    }
+
     private function member(array $attributes = []): User
     {
         return User::factory()->create($attributes + ['phone' => '8'.fake()->unique()->numerify('#########'), 'status' => 'active']);
