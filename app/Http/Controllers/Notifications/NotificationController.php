@@ -36,6 +36,11 @@ class NotificationController extends Controller
     {
         $n = $request->user()->notifications()->whereKey($id)->firstOrFail();
         $n->markAsRead();
+
+        if ($request->expectsJson()) {
+            return response()->json(['read' => true]);
+        }
+
         $url = $n->data['url'] ?? null;
 
         return redirect($this->safeUrl($url) ?? route('notifications.index'));
@@ -44,6 +49,10 @@ class NotificationController extends Controller
     public function readAll(Request $request)
     {
         $request->user()->unreadNotifications->markAsRead();
+
+        if ($request->expectsJson()) {
+            return response()->json(['read' => true]);
+        }
 
         return redirect()->route('notifications.index')->with('status', __('All notifications marked as read.'));
     }

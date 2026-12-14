@@ -4,7 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Models\Biodata;
 use App\Models\BiodataPhoto;
+use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Interest;
+use App\Models\NewsItem;
+use App\Models\Shortlist;
 use App\Models\User;
 use App\Notifications\GeneralNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,6 +102,8 @@ class MobileApiTest extends TestCase
         $headers = $this->tokenHeaders($this->member(['status' => 'pending']));
 
         $this->getJson('/api/v1/me', $headers)->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->getJson('/api/v1/bootstrap', $headers)->assertOk()->assertJsonStructure(['posts', 'news'])
+            ->assertJsonPath('profiles', [])->assertJsonPath('events', []);
         $this->getJson('/api/v1/biodatas', $headers)->assertForbidden();
         $this->getJson('/api/v1/biodatas/999999', $headers)->assertForbidden();
     }
@@ -226,6 +232,117 @@ class MobileApiTest extends TestCase
         $this->postJson($path.'/withdraw', [], $this->tokenHeaders($sender))->assertOk()->assertJsonPath('data.status', 'withdrawn');
         $this->postJson($path.'/respond', ['action' => 'accept'], $this->tokenHeaders($recipient))->assertUnprocessable();
         $this->assertDatabaseHas('interests', ['id' => $interest->id, 'status' => 'withdrawn']);
+    }
+
+    public function test_registration_creates_a_pending_member_and_returns_a_mobile_token(): void
+    {
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'New Member',
+            'phone' => '9876543210',
+            'email' => 'new@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'state' => 'Maharashtra',
+            'district' => 'Pune',
+            'city' => 'Pune',
+            'consent' => true,
+            'device_name' => 'Android registration test',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('user.status', 'pending')
+            ->assertJsonPath('user.phone', '9876543210')
+            ->assertJsonStructure(['token', 'expires_at']);
+        $this->assertDatabaseHas('users', ['phone' => '9876543210', 'role' => 'user', 'status' => 'pending']);
+        $this->assertDatabaseHas('personal_access_tokens', ['name' => 'Android registration test']);
+    }
+
+    public function test_bootstrap_returns_mobile_feed_news_profiles_events_and_notifications(): void
+    {
+        $viewer = $this->member(['city' => 'Pune', 'district' => 'Pune']);
+        Biodata::factory()->forUser($viewer)->male()->create();
+        $candidate = Biodata::factory()->create(['name' => 'Bootstrap Candidate']);
+        Shortlist::create(['user_id' => $viewer->id, 'biodata_id' => $candidate->id]);
+
+        $author = $this->member(['city' => 'Pune']);
+        $post = $author->posts()->create([
+            'body' => 'Visible community post',
+            'visibility' => 'members',
+            'status' => 'visible',
+        ]);
+        $news = NewsItem::create([
+            'type' => 'news',
+            'title' => 'Community update',
+            'body' => 'News details',
+            'is_published' => true,
+        ]);
+        $event = Event::create([
+            'title' => 'Community gathering',
+            'description' => 'Event details',
+            'starts_at' => now()->addDay(),
+            'place' => 'Pune',
+            'is_published' => true,
+            'registration_open' => true,
+        ]);
+        EventRegistration::create(['event_id' => $event->id, 'user_id' => $viewer->id]);
+        $viewer->notify(new GeneralNotification('news', 'New notice', 'Notice details'));
+
+        $this->getJson('/api/v1/bootstrap', $this->tokenHeaders($viewer))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('user.id', $viewer->id)
+            ->assertJsonPath('posts.0.id', $post->id)
+            ->assertJsonPath('posts.0.body', 'Visible community post')
+            ->assertJsonPath('news.0.id', $news->id)
+            ->assertJsonPath('profiles.0.id', $candidate->id)
+            ->assertJsonPath('profiles.0.shortlisted', true)
+            ->assertJsonPath('events.0.id', $event->id)
+            ->assertJsonPath('events.0.registered', true)
+            ->assertJsonPath('notifications.0.title', 'New notice')
+            ->assertJsonPath('notifications.0.unread', true);
+    }
+
+    public function test_mobile_mutation_endpoints_persist_their_changes(): void
+    {
+        $viewer = $this->member(['city' => 'Pune', 'district' => 'Pune']);
+        Biodata::factory()->forUser($viewer)->male()->create();
+        $candidate = Biodata::factory()->create();
+        $event = Event::create([
+            'title' => 'Registration event',
+            'starts_at' => now()->addDay(),
+            'is_published' => true,
+            'registration_open' => true,
+        ]);
+        $viewer->notify(new GeneralNotification('system', 'Read me', 'Notice details'));
+        $notificationId = $viewer->notifications()->latest()->value('id');
+        $headers = $this->tokenHeaders($viewer);
+
+        $post = $this->postJson('/api/v1/posts', [
+            'body' => 'Created from Android',
+            'visibility' => 'members',
+        ], $headers)->assertCreated()->assertJsonPath('body', 'Created from Android');
+        $postId = $post->json('id');
+
+        $this->postJson('/api/v1/posts/'.$postId.'/like', [], $headers)
+            ->assertOk()->assertJsonPath('liked', true)->assertJsonPath('count', 1);
+        $this->postJson('/api/v1/shortlist/'.$candidate->id, [], $headers)
+            ->assertOk()->assertJsonPath('shortlisted', true);
+        $this->postJson('/api/v1/events/'.$event->id.'/register', [], $headers)
+            ->assertOk()->assertJsonPath('registered', true);
+        $this->deleteJson('/api/v1/events/'.$event->id.'/register', [], $headers)
+            ->assertOk()->assertJsonPath('registered', false);
+        $this->postJson('/api/v1/notifications/'.$notificationId.'/read', [], $headers)
+            ->assertOk()->assertJsonPath('read', true);
+
+        $viewer->notify(new GeneralNotification('system', 'Read all', 'Notice details'));
+        $this->postJson('/api/v1/notifications/read-all', [], $headers)
+            ->assertOk()->assertJsonPath('read', true);
+
+        $this->assertDatabaseHas('posts', ['id' => $postId, 'user_id' => $viewer->id]);
+        $this->assertDatabaseHas('likes', ['post_id' => $postId, 'user_id' => $viewer->id]);
+        $this->assertDatabaseHas('shortlists', ['biodata_id' => $candidate->id, 'user_id' => $viewer->id]);
+        $this->assertDatabaseMissing('event_registrations', ['event_id' => $event->id, 'user_id' => $viewer->id]);
+        $this->assertSame(0, $viewer->unreadNotifications()->count());
     }
 
     private function member(array $attributes = []): User

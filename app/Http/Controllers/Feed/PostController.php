@@ -26,12 +26,24 @@ class PostController extends Controller
             }
         }
 
-        $request->user()->posts()->create([
+        $post = $request->user()->posts()->create([
             'body' => $request->input('body'),
             'image' => $path,
             'visibility' => $request->input('visibility'),
             'status' => 'visible',
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $post->id,
+                'body' => $post->body,
+                'visibility' => $post->visibility,
+                'likes_count' => 0,
+                'comments_count' => 0,
+                'liked_by_me' => false,
+                'created_at' => $post->created_at?->toISOString(),
+            ], 201);
+        }
 
         return redirect()->route('home')->with('status', __('Your post is live.'));
     }

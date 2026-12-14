@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\MobileLoginRequest;
+use App\Http\Requests\Api\V1\MobileRegisterRequest;
 use App\Http\Resources\Api\V1\MemberResource;
+use App\Models\User;
+use App\Services\Auth\PhoneVerifier;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -42,19 +45,28 @@ class SessionController extends Controller
             abort(403, 'This account is unavailable for mobile sign-in.');
         }
 
-        $expiresAt = now()->addDays(30);
-        $token = $user->createToken($request->validated('device_name'), ['mobile'], $expiresAt);
-
         RateLimiter::clear($key);
         $user->forceFill(['last_seen_at' => now()])->save();
         event(new Login('mobile', $user, false));
 
-        return response()->json([
-            'token' => $token->plainTextToken,
-            'token_type' => 'Bearer',
-            'expires_at' => $expiresAt->toISOString(),
-            'user' => new MemberResource($user),
-        ])->header('Cache-Control', 'private, no-store');
+        return $this->tokenResponse($user, $request->validated('device_name'));
+    }
+
+    public function register(MobileRegisterRequest $request, PhoneVerifier $verifier): JsonResponse
+    {
+        $data = $request->safe()->except(['consent', 'device_name', 'password_confirmation']);
+
+        $user = new User($data);
+        $user->role = 'user';
+        $user->status = 'pending';
+        $user->language = 'hi';
+        $user->last_seen_at = now();
+        $user->save();
+
+        $verifier->send($user);
+        event(new Login('mobile', $user, false));
+
+        return $this->tokenResponse($user, $request->validated('device_name'), 201);
     }
 
     public function profile(Request $request): MemberResource
@@ -69,5 +81,18 @@ class SessionController extends Controller
         event(new Logout('mobile', $user));
 
         return response()->noContent();
+    }
+
+    private function tokenResponse(User $user, string $deviceName, int $status = 200): JsonResponse
+    {
+        $expiresAt = now()->addDays(30);
+        $token = $user->createToken($deviceName, ['mobile'], $expiresAt);
+
+        return response()->json([
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_at' => $expiresAt->toISOString(),
+            'user' => new MemberResource($user),
+        ], $status)->header('Cache-Control', 'private, no-store');
     }
 }

@@ -63,7 +63,7 @@ class EventController extends Controller
         }
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => $ok, 'message' => $ok ? __('Registered!') : __('Registration is closed.')], $ok ? 200 : 422);
+            return response()->json(['registered' => $ok, 'message' => $ok ? __('Registered!') : __('Registration is closed.')], $ok ? 200 : 422);
         }
 
         return back()->with($ok ? 'status' : 'error', $ok ? __('You are registered.') : __('Registration is closed.'));
@@ -76,7 +76,7 @@ class EventController extends Controller
         Cache::forget(self::popupKey($request->user()->id));
 
         if ($request->expectsJson()) {
-            return response()->json(['ok' => true]);
+            return response()->json(['registered' => false]);
         }
 
         return back()->with('status', __('Registration cancelled.'));
@@ -101,7 +101,7 @@ class EventController extends Controller
     {
         $this->findVisible($request, $event);
         $fmt = fn ($d) => $d->copy()->utc()->format('Ymd\THis\Z');
-        $esc = fn ($s) => str_replace(["\\", ';', ',', "\r\n", "\n"], ['\\\\', '\;', '\,', '\n', '\n'], (string) $s);
+        $esc = fn ($s) => str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\;', '\,', '\n', '\n'], (string) $s);
         $body = implode("\r\n", [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SamajBook//Events//EN', 'BEGIN:VEVENT',
             'UID:event-'.$event->id.'@samajbook', 'DTSTAMP:'.$fmt(now()),
