@@ -4,7 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Models\Biodata;
 use App\Models\BiodataPhoto;
+use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Interest;
+use App\Models\NewsItem;
+use App\Models\Shortlist;
 use App\Models\User;
 use App\Notifications\GeneralNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -236,28 +240,53 @@ class MobileApiTest extends TestCase
     public function test_bootstrap_returns_the_same_data_as_the_single_endpoints_for_an_approved_member(): void
     {
         $user = $this->member();
-        Biodata::factory()->forUser($user)->create();
-        $user->notify(new GeneralNotification('system', 'Welcome', null, null));
+        Biodata::factory()->male()->forUser($user)->create();
+        $candidate = Biodata::factory()->female()->create(['name' => 'Bootstrap Candidate']);
+        Shortlist::create(['user_id' => $user->id, 'biodata_id' => $candidate->id]);
+
+        $author = $this->member();
+        $post = $author->posts()->create(['body' => 'Visible community post', 'visibility' => 'members', 'status' => 'visible']);
+        $news = NewsItem::create(['type' => 'news', 'title' => 'Community update', 'body' => 'News details']);
+        $event = Event::create(['title' => 'Community gathering', 'starts_at' => now()->addDay(), 'place' => 'Pune']);
+        EventRegistration::create(['event_id' => $event->id, 'user_id' => $user->id]);
+        $user->notify(new GeneralNotification('system', 'Welcome', 'Notice details', null));
         $headers = $this->tokenHeaders($user);
 
         $response = $this->getJson('/api/v1/bootstrap', $headers)->assertOk()
-            ->assertJsonStructure(['user', 'is_approved', 'unread_notifications', 'options', 'stats'])
+            ->assertJsonStructure(['user', 'is_approved', 'unread_notifications', 'options', 'stats', 'posts', 'news', 'profiles', 'events', 'notifications'])
             ->assertJsonPath('is_approved', true)
-            ->assertJsonPath('unread_notifications', 1);
+            ->assertJsonPath('unread_notifications', 1)
+            ->assertJsonPath('posts.0.id', $post->id)
+            ->assertJsonPath('news.0.id', $news->id)
+            ->assertJsonPath('profiles.0.id', $candidate->id)
+            ->assertJsonPath('profiles.0.shortlisted', true)
+            ->assertJsonPath('events.0.id', $event->id)
+            ->assertJsonPath('events.0.registration_open', true)
+            ->assertJsonPath('events.0.registered', true)
+            ->assertJsonPath('notifications.0.message', 'Notice details')
+            ->assertJsonPath('notifications.0.unread', true);
 
         $this->assertSame($this->getJson('/api/v1/me', $headers)->json('data'), $response->json('user'));
         $this->assertSame($this->getJson('/api/v1/meta/options', $headers)->json(), $response->json('options'));
         $this->assertSame($this->getJson('/api/v1/me/stats', $headers)->json('data'), $response->json('stats'));
     }
 
-    public function test_bootstrap_for_a_pending_member_has_no_stats(): void
+    public function test_bootstrap_for_a_pending_member_has_read_only_feed_data_and_no_stats(): void
     {
-        $headers = $this->tokenHeaders($this->member(['status' => 'pending']));
+        $pending = $this->member(['status' => 'pending']);
+        $author = $this->member();
+        $post = $author->posts()->create(['body' => 'Members post', 'visibility' => 'members', 'status' => 'visible']);
+        $news = NewsItem::create(['type' => 'news', 'title' => 'Pending member news']);
+        $headers = $this->tokenHeaders($pending);
 
         $this->getJson('/api/v1/bootstrap', $headers)->assertOk()
             ->assertJsonPath('is_approved', false)
             ->assertJsonPath('user.status', 'pending')
-            ->assertJsonPath('stats', null);
+            ->assertJsonPath('stats', null)
+            ->assertJsonPath('posts.0.id', $post->id)
+            ->assertJsonPath('news.0.id', $news->id)
+            ->assertJsonPath('profiles', [])
+            ->assertJsonPath('events', []);
     }
 
     public function test_post_like_matches_put_like(): void

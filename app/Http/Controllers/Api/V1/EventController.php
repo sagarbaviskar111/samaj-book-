@@ -55,14 +55,14 @@ class EventController extends Controller
         abort_unless($model->acceptsRegistration(), 422, __('Registration is closed.'));
         $web->register($request, $model);
 
-        return $this->show($request, $event);
+        return $this->show($request, $event)->additional(['registered' => true]);
     }
 
     public function unregister(Request $request, int $event, WebEventController $web): EventResource
     {
         $web->unregister($request, $this->visible($request)->findOrFail($event));
 
-        return $this->show($request, $event);
+        return $this->show($request, $event)->additional(['registered' => false]);
     }
 
     public function join(Request $request, int $event): JsonResponse

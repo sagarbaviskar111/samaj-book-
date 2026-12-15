@@ -102,6 +102,10 @@ class MemberApiTest extends TestCase
 
     public function test_owner_manages_photos_and_the_share_link(): void
     {
+        if (! function_exists('imagejpeg')) {
+            $this->markTestSkipped('PHP GD JPEG support is required to exercise image uploads.');
+        }
+
         Storage::fake('public');
         $user = $this->member();
         $biodata = Biodata::factory()->forUser($user)->create();
@@ -224,10 +228,12 @@ class MemberApiTest extends TestCase
         $this->getJson('/api/v1/events')->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.join_url');
         $this->getJson('/api/v1/events/reminders')->assertOk()->assertJsonPath('register.id', $event->id);
         $this->postJson("/api/v1/events/{$event->id}/join")->assertUnprocessable();
-        $this->postJson("/api/v1/events/{$event->id}/register")->assertOk()->assertJsonPath('data.is_registered', true);
+        $this->postJson("/api/v1/events/{$event->id}/register")->assertOk()
+            ->assertJsonPath('data.is_registered', true)->assertJsonPath('registered', true);
         $this->postJson("/api/v1/events/{$event->id}/join")->assertOk()->assertJsonPath('join_url', 'https://example.com/join');
         $this->get("/api/v1/events/{$event->id}/calendar")->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
-        $this->deleteJson("/api/v1/events/{$event->id}/register")->assertOk()->assertJsonPath('data.is_registered', false);
+        $this->deleteJson("/api/v1/events/{$event->id}/register")->assertOk()
+            ->assertJsonPath('data.is_registered', false)->assertJsonPath('registered', false);
     }
 
     /** @param array<string, mixed> $attributes */

@@ -150,15 +150,20 @@ Everything needed right after sign-in, in one call.
 
 ```json
 {
-  "user": { "id": 5, "name": "Asha Patil", "status": "active", "biodata_access": "lite" },
+  "user": { "id": 5, "name": "Asha Patil", "status": "active", "biodata_access": "full" },
   "is_approved": true,
   "unread_notifications": 2,
   "options": { "data": {}, "districts_by_state": {}, "limits": {}, "pages": {} },
-  "stats": { "posts": 0, "biodatas": 1, "unread_notifications": 2, "biodata_completeness": 80 }
+  "stats": { "posts": 1, "biodatas": 1, "unread_notifications": 2, "biodata_completeness": 80 },
+  "posts": [],
+  "news": [],
+  "profiles": [],
+  "events": [],
+  "notifications": []
 }
 ```
 
-`user` has the same fields as `user` in the login response, `options` is the whole `/meta/options` response and `stats` is the `data` object of `/me/stats`. The examples above are shortened. `stats` is `null` while the member is waiting for approval.
+`user` has the same fields as `user` in the login response, `options` is the whole `/meta/options` response and `stats` is the `data` object of `/me/stats`. The feed arrays contain the first page from their matching list endpoints. Bootstrap also provides Android compatibility aliases: profile `shortlisted`, event `registration_open` and `registered`, and notification `message` and `unread`. The examples above are shortened. Pending members receive posts, news, and notifications; `stats` is null and profiles/events are empty while approval is pending.
 
 ### GET `/meta/options` — Public
 
@@ -475,8 +480,8 @@ Only events for everyone or for the member's district or city are returned.
 | GET | `/events?tab=upcoming\|mine\|past` | List, 10 per page |
 | GET | `/events/reminders` | `{ "register": event\|null, "join": event\|null }` for popups |
 | GET | `/events/{id}` | Detail |
-| POST | `/events/{id}/register` | Register; returns the event. `422` if closed |
-| DELETE | `/events/{id}/register` | Cancel; returns the event |
+| POST | `/events/{id}/register` | Register; returns the event plus top-level `registered: true`. `422` if closed |
+| DELETE | `/events/{id}/register` | Cancel; returns the event plus top-level `registered: false` |
 | POST | `/events/{id}/join` | Marks attendance, returns `{ "join_url": "..." }` (may be null). `422` if not registered |
 | GET | `/events/{id}/calendar` | `.ics` file |
 
